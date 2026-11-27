@@ -38,6 +38,8 @@ class QuizActivity : AppCompatActivity() {
     private lateinit var layoutSpell: View
     private lateinit var etSpell: EditText
     private lateinit var btnSubmit: TextView
+    private lateinit var btnHint: TextView
+    private lateinit var tvHint: TextView
     private lateinit var optionViews: List<TextView>
 
     private var quizWords: List<Word> = emptyList()
@@ -46,7 +48,9 @@ class QuizActivity : AppCompatActivity() {
     private var correctIndex = -1
     private var answered = false
     private var wrongOnly = false
+    private var favOnly = false
     private var spellMode = false
+    private var hintUsed = false
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -57,6 +61,7 @@ class QuizActivity : AppCompatActivity() {
         store = WordStore(this)
         tts = TtsHelper(this)
         wrongOnly = intent.getBooleanExtra("wrong_only", false)
+        favOnly = intent.getBooleanExtra("fav_only", false)
 
         tvProgress = findViewById(R.id.tvProgress)
         tvScore = findViewById(R.id.tvScore)
@@ -69,6 +74,8 @@ class QuizActivity : AppCompatActivity() {
         layoutSpell = findViewById(R.id.layoutSpell)
         etSpell = findViewById(R.id.etSpell)
         btnSubmit = findViewById(R.id.btnSubmit)
+        btnHint = findViewById(R.id.btnHint)
+        tvHint = findViewById(R.id.tvHint)
         optionViews = listOf(
             findViewById(R.id.btnOption1),
             findViewById(R.id.btnOption2),
@@ -76,18 +83,28 @@ class QuizActivity : AppCompatActivity() {
             findViewById(R.id.btnOption4)
         )
 
-        val source = if (wrongOnly) store.wrongWords() else store.quizWordsPool()
+        val source = when {
+            wrongOnly -> store.wrongWords()
+            favOnly -> store.favWords()
+            else -> store.quizWordsPool()
+        }
         if (source.size < 2) {
-            Toast.makeText(this, if (wrongOnly) "错题少于 2 个，先去测试攒点错题吧" else "词库不足，无法开始测试", Toast.LENGTH_SHORT).show()
+            val msg = when {
+                wrongOnly -> "错题少于 2 个，先去测试攒点错题吧"
+                favOnly -> "收藏少于 2 个，先在首页点 ☆ 收藏几个单词"
+                else -> "词库不足，无法开始测试"
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             finish()
             return
         }
-        quizWords = source.shuffled().take(if (wrongOnly) source.size else minOf(MAX_QUESTIONS, source.size))
+        quizWords = source.shuffled().take(if (wrongOnly || favOnly) source.size else minOf(MAX_QUESTIONS, source.size))
 
         findViewById<TextView>(R.id.btnBack).setOnClickListener { finish() }
         btnSpeak.setOnClickListener { tts.speak(quizWords.getOrNull(index)?.en ?: "") }
         btnNext.setOnClickListener { nextQuestion() }
         btnSubmit.setOnClickListener { submitSpelling() }
+        btnHint.setOnClickListener { showHint() }
         btnMode.setOnClickListener { switchMode() }
 
         etSpell.setOnEditorActionListener { _, actionId, _ ->
@@ -123,6 +140,7 @@ class QuizActivity : AppCompatActivity() {
             return
         }
         answered = false
+        hintUsed = false
         val word = quizWords[index]
         tvProgress.text = "第 ${index + 1} / ${quizWords.size} 题"
         tvScore.text = "已答对 $correctCount 题"
@@ -213,11 +231,31 @@ class QuizActivity : AppCompatActivity() {
         etSpell.setText("")
         etSpell.isEnabled = true
         btnSubmit.isEnabled = true
+        tvHint.text = ""
+        tvHint.visibility = View.GONE
+        btnHint.isEnabled = true
         etSpell.requestFocus()
         etSpell.post {
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showSoftInput(etSpell, InputMethodManager.SHOW_IMPLICIT)
         }
+    }
+
+    /** 拼写提示：每题只能看一次，给出首字母与字母数 */
+    private fun showHint() {
+        if (answered) return
+        if (hintUsed) {
+            Toast.makeText(this, "本题提示已经用过了", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val answer = quizWords[index].en
+        if (answer.isEmpty()) return
+        hintUsed = true
+        val first = answer.first().uppercaseChar()
+        val masked = answer.map { c -> if (c.isLetter()) "_" else c }.joinToString(" ")
+        tvHint.text = "首字母 $first · 共 ${answer.count { it.isLetter() }} 个字母\n$masked"
+        tvHint.visibility = View.VISIBLE
+        btnHint.isEnabled = false
     }
 
     private fun submitSpelling() {

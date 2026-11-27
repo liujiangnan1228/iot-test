@@ -17,7 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import java.util.Locale
 
 /**
- * 首页：单词列表 + 搜索 + 词库导入 + 入口按钮
+ * 首页：单词列表 + 搜索 + 筛选 + 词库导入 + 入口按钮
  */
 class MainActivity : AppCompatActivity() {
 
@@ -27,8 +27,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var searchBox: EditText
     private lateinit var tvSubtitle: TextView
     private lateinit var tvEmpty: TextView
+    private lateinit var chipAll: TextView
+    private lateinit var chipUnlearned: TextView
+    private lateinit var chipWrong: TextView
+    private lateinit var chipFav: TextView
 
     private var allWords: List<Word> = emptyList()
+
+    /** 当前筛选：all / unlearned / wrong / fav */
+    private var filterMode = "all"
 
     // 选择本地词库文件（系统文件选择器，不需要存储权限）
     private val importLauncher =
@@ -49,11 +56,27 @@ class MainActivity : AppCompatActivity() {
         searchBox = findViewById(R.id.etSearch)
         tvSubtitle = findViewById(R.id.tvSubtitle)
         tvEmpty = findViewById(R.id.tvEmpty)
+        chipAll = findViewById(R.id.chipAll)
+        chipUnlearned = findViewById(R.id.chipUnlearned)
+        chipWrong = findViewById(R.id.chipWrong)
+        chipFav = findViewById(R.id.chipFav)
 
         recyclerView.layoutManager = LinearLayoutManager(this)
 
-        searchBox.doAfterTextChanged { text ->
-            showWords(filter(text?.toString() ?: ""))
+        searchBox.doAfterTextChanged { refreshList() }
+
+        chipAll.setOnClickListener { setFilter("all") }
+        chipUnlearned.setOnClickListener { setFilter("unlearned") }
+        chipWrong.setOnClickListener { setFilter("wrong") }
+        chipFav.setOnClickListener { setFilter("fav") }
+        // 长按「收藏」= 只测收藏的单词
+        chipFav.setOnLongClickListener {
+            if (store.favCount() < 2) {
+                toast("先点列表左边的 ☆ 收藏至少 2 个单词，长按这里就能只测收藏")
+            } else {
+                startActivity(Intent(this, QuizActivity::class.java).putExtra("fav_only", true))
+            }
+            true
         }
 
         findViewById<TextView>(R.id.btnImport).setOnClickListener { pickImportFile() }
@@ -87,14 +110,40 @@ class MainActivity : AppCompatActivity() {
         refresh()
     }
 
+    /** 切换筛选并刷新 */
+    private fun setFilter(mode: String) {
+        filterMode = mode
+        refreshList()
+        updateChips()
+    }
+
+    private fun updateChips() {
+        val chips = mapOf(
+            "all" to chipAll,
+            "unlearned" to chipUnlearned,
+            "wrong" to chipWrong,
+            "fav" to chipFav
+        )
+        for ((mode, view) in chips) {
+            val selected = mode == filterMode
+            view.setBackgroundResource(if (selected) R.drawable.bg_chip_primary else R.drawable.bg_chip)
+            view.setTextColor(
+                if (selected) getColor(R.color.primary) else getColor(R.color.text_primary)
+            )
+        }
+    }
+
     private fun refresh() {
         allWords = store.allWords()
-        showWords(filter(searchBox.text?.toString() ?: ""))
+        refreshList()
+        updateChips()
         val goal = store.dailyGoal()
         val today = store.todayCount()
         val streak = store.streakDays()
         val streakText = if (streak > 0) " · 连续 $streak 天" else ""
-        tvSubtitle.text = "四级词库 ${allWords.size} 词 · 错题 ${store.wrongCount()} 个 · 今日 $today/$goal$streakText"
+        tvSubtitle.text =
+            "四级词库 ${allWords.size} 词 · 错题 ${store.wrongCount()} 个 · 收藏 ${store.favCount()} 个" +
+                " · 已认识 ${store.knownCount()} 个 · 今日 $today/$goal$streakText"
     }
 
     /** 设置每日目标 */
@@ -113,18 +162,60 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun filter(keyword: String): List<Word> {
-        val key = keyword.trim().lowercase(Locale.US)
-        if (key.isEmpty()) return allWords
-        return allWords.filter {
-            it.en.lowercase(Locale.US).contains(key) || it.cn.contains(keyword.trim())
+    /** 按当前筛选 + 搜索关键字得到要展示的列表 */
+    private fun currentList(): List<Word> {
+        val base = when (filterMode) {
+            "unlearned" -> allWords.filter { !store.isKnown(it.en) }
+            "wrong" -> store.wrongWords()
+            "fav" -> store.favWords()
+            else -> allWords
+        }
+        val keyword = searchBox.text?.toString()?.trim() ?: ""
+        if (keyword.isEmpty()) return base
+        val key = keyword.lowercase(Locale.US)
+        return base.filter {
+            it.en.lowercase(Locale.US).contains(key) || it.cn.contains(keyword)
         }
     }
 
-    private fun showWords(words: List<Word>) {
-        recyclerView.adapter = WordAdapter(words) { word -> speak(word) }
+    private fun refreshList() {
+        val words = currentList()
+        recyclerView.adapter = WordAdapter(
+            words,
+            { w -> store.isFav(w.en) },
+            { w -> speak(w) },
+            { w -> toggleFav(w) },
+            { w -> showDetail(w) }
+        )
+        tvEmpty.text = when (filterMode) {
+            "unlearned" -> "还没有背过的词，去卡片背词吧"
+            "wrong" -> "错题本是空的，去测试攒点错题吧"
+            "fav" -> "还没有收藏的单词，点列表左边的 ☆ 收藏"
+            else -> "没有匹配的单词"
+        }
         tvEmpty.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
         recyclerView.visibility = if (words.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun toggleFav(word: Word) {
+        val nowFav = store.toggleFav(word)
+        refresh()
+        toast(if (nowFav) "已收藏 ${word.en}" else "已取消收藏 ${word.en}")
+    }
+
+    /** 点击单词查看大号详情 */
+    private fun showDetail(word: Word) {
+        val favText = if (store.isFav(word.en)) "取消收藏" else "收藏"
+        AlertDialog.Builder(this)
+            .setTitle(word.en)
+            .setMessage(
+                "${word.phonetic.ifEmpty { "（无音标）" }}\n\n${word.cn.ifEmpty { "（暂无释义）" }}\n\n" +
+                    "已认识：${if (store.isKnown(word.en)) "是" else "否"}"
+            )
+            .setPositiveButton("发音") { _, _ -> speak(word) }
+            .setNeutralButton(favText) { _, _ -> toggleFav(word) }
+            .setNegativeButton("关闭", null)
+            .show()
     }
 
     private fun speak(word: Word) {

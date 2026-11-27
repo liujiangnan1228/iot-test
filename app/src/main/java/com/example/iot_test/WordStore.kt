@@ -21,6 +21,7 @@ class WordStore(private val context: Context) {
     private val importedFile = File(context.filesDir, "imported_words.json")
     private val wrongFile = File(context.filesDir, "wrong_book.json")
     private val knownFile = File(context.filesDir, "known_words.json")
+    private val favFile = File(context.filesDir, "favorites.json")
 
     /** 全量词库缓存，避免每次答题都重新解析 4000+ 词的 JSON */
     private var cachedAll: List<Word>? = null
@@ -213,6 +214,55 @@ class WordStore(private val context: Context) {
         val arr = JSONArray()
         for (k in keys) arr.put(k)
         knownFile.writeText(arr.toString())
+    }
+
+    // ---------------- 收藏（生词本） ----------------
+
+    /** 收藏的英文列表（小写） */
+    private fun favKeysList(): List<String> = try {
+        if (!favFile.exists()) {
+            emptyList()
+        } else {
+            val arr = JSONArray(favFile.readText())
+            (0 until arr.length()).map { arr.getString(it) }
+        }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    fun favCount(): Int = favKeysList().size
+
+    fun isFav(en: String): Boolean = favKeysList().contains(en.lowercase(Locale.US))
+
+    /** 按收藏顺序返回收藏的单词 */
+    fun favWords(): List<Word> {
+        val dict = allWords().associateBy { it.en.lowercase(Locale.US) }
+        return favKeysList().mapNotNull { dict[it] }
+    }
+
+    /** 切换收藏，返回切换后的状态（true = 已收藏） */
+    fun toggleFav(w: Word): Boolean {
+        val key = w.en.lowercase(Locale.US)
+        val keys = favKeysList().toMutableList()
+        val nowFav = if (keys.contains(key)) {
+            keys.remove(key)
+            false
+        } else {
+            keys.add(key)
+            true
+        }
+        saveFav(keys)
+        return nowFav
+    }
+
+    fun clearFav() {
+        saveFav(emptyList())
+    }
+
+    private fun saveFav(keys: List<String>) {
+        val arr = JSONArray()
+        for (k in keys) arr.put(k)
+        favFile.writeText(arr.toString())
     }
 
     /** 还没背过（不在已认识里）的词，用于卡片背词队列 */

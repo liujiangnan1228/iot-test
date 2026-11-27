@@ -52,6 +52,73 @@
         android:textColorHint="#9AA3B2"
         android:textSize="15sp" />
 
+    <!-- 筛选栏：全部 / 未认识 / 错题 / 收藏 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="12dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/chipAll"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_margin="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chip_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="全部"
+            android:textColor="#2F6BFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/chipUnlearned"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_margin="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="未认识"
+            android:textColor="#1F2937"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/chipWrong"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_margin="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="错题"
+            android:textColor="#1F2937"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/chipFav"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_margin="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="收藏"
+            android:textColor="#1F2937"
+            android:textSize="13sp" />
+    </LinearLayout>
+
     <!-- 功能入口 -->
     <LinearLayout
         android:layout_width="match_parent"
