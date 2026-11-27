@@ -32,6 +32,11 @@
 
         <activity
             android:name=".QuizActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".CardActivity"
             android:exported="false" />
 
         <activity

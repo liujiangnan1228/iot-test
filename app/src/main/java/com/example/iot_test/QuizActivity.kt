@@ -1,10 +1,14 @@
 package com.example.iot_test
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -12,7 +16,10 @@ import androidx.appcompat.app.AppCompatActivity
 import java.util.Locale
 
 /**
- * 单词测试：看英文选中文；答错自动进错题本，答题数据写入看板
+ * 单词测试：
+ * 1. 选择题模式：看英文选中文
+ * 2. 拼写模式：看中文写英文
+ * 答错自动进错题本，答题数据写入看板
  * extra "wrong_only" = true 时只测错题本里的单词
  */
 class QuizActivity : AppCompatActivity() {
@@ -27,6 +34,10 @@ class QuizActivity : AppCompatActivity() {
     private lateinit var tvFeedback: TextView
     private lateinit var btnSpeak: TextView
     private lateinit var btnNext: TextView
+    private lateinit var btnMode: TextView
+    private lateinit var layoutSpell: View
+    private lateinit var etSpell: EditText
+    private lateinit var btnSubmit: TextView
     private lateinit var optionViews: List<TextView>
 
     private var quizWords: List<Word> = emptyList()
@@ -35,6 +46,7 @@ class QuizActivity : AppCompatActivity() {
     private var correctIndex = -1
     private var answered = false
     private var wrongOnly = false
+    private var spellMode = false
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -53,6 +65,10 @@ class QuizActivity : AppCompatActivity() {
         tvFeedback = findViewById(R.id.tvFeedback)
         btnSpeak = findViewById(R.id.btnSpeakQuiz)
         btnNext = findViewById(R.id.btnNext)
+        btnMode = findViewById(R.id.btnMode)
+        layoutSpell = findViewById(R.id.layoutSpell)
+        etSpell = findViewById(R.id.etSpell)
+        btnSubmit = findViewById(R.id.btnSubmit)
         optionViews = listOf(
             findViewById(R.id.btnOption1),
             findViewById(R.id.btnOption2),
@@ -60,7 +76,7 @@ class QuizActivity : AppCompatActivity() {
             findViewById(R.id.btnOption4)
         )
 
-        val source = if (wrongOnly) store.wrongWords() else store.allWords()
+        val source = if (wrongOnly) store.wrongWords() else store.quizWordsPool()
         if (source.size < 2) {
             Toast.makeText(this, if (wrongOnly) "错题少于 2 个，先去测试攒点错题吧" else "词库不足，无法开始测试", Toast.LENGTH_SHORT).show()
             finish()
@@ -71,10 +87,33 @@ class QuizActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btnBack).setOnClickListener { finish() }
         btnSpeak.setOnClickListener { tts.speak(quizWords.getOrNull(index)?.en ?: "") }
         btnNext.setOnClickListener { nextQuestion() }
+        btnSubmit.setOnClickListener { submitSpelling() }
+        btnMode.setOnClickListener { switchMode() }
+
+        etSpell.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                submitSpelling()
+                true
+            } else {
+                false
+            }
+        }
+
         optionViews.forEachIndexed { i, view ->
             view.setOnClickListener { onOptionClick(i) }
         }
 
+        showQuestion()
+    }
+
+    /** 在“选择题”和“拼写”之间切换，当前题没作答时才允许 */
+    private fun switchMode() {
+        if (answered) {
+            Toast.makeText(this, "等这道题结束再切换模式", Toast.LENGTH_SHORT).show()
+            return
+        }
+        spellMode = !spellMode
+        hideKeyboard()
         showQuestion()
     }
 
@@ -87,11 +126,25 @@ class QuizActivity : AppCompatActivity() {
         val word = quizWords[index]
         tvProgress.text = "第 ${index + 1} / ${quizWords.size} 题"
         tvScore.text = "已答对 $correctCount 题"
+        btnNext.visibility = View.GONE
+        btnMode.text = if (spellMode) "选择题模式" else "拼写模式"
+
+        if (spellMode) {
+            showSpellQuestion(word)
+        } else {
+            showChoiceQuestion(word)
+        }
+    }
+
+    // ---------------- 选择题模式 ----------------
+
+    private fun showChoiceQuestion(word: Word) {
+        layoutSpell.visibility = View.GONE
+        btnSpeak.visibility = View.VISIBLE
         tvWordEn.text = word.en
         tvWordPhonetic.text = word.phonetic.ifEmpty { " " }
-        tvFeedback.text = if (wrongOnly) "错题重练模式" else "选择正确的词义"
+        tvFeedback.text = if (wrongOnly) "错题重练模式 · 选择正确的词义" else "选择正确的词义"
         tvFeedback.setTextColor(Color.parseColor("#8A94A6"))
-        btnNext.visibility = View.GONE
 
         val correct = word.cn.ifEmpty { "（暂无释义）" }
         val pool = store.allWords().map { it.cn.ifEmpty { "（暂无释义）" } }
@@ -147,6 +200,68 @@ class QuizActivity : AppCompatActivity() {
         handler.postDelayed({ nextQuestion() }, delay)
     }
 
+    // ---------------- 拼写模式 ----------------
+
+    private fun showSpellQuestion(word: Word) {
+        optionViews.forEach { it.visibility = View.GONE }
+        btnSpeak.visibility = View.GONE
+        layoutSpell.visibility = View.VISIBLE
+        tvWordEn.text = word.cn.ifEmpty { "（暂无释义）" }
+        tvWordPhonetic.text = "看中文，写出对应的英文"
+        tvFeedback.text = if (wrongOnly) "错题重练模式 · 根据释义拼写" else "根据释义拼写单词"
+        tvFeedback.setTextColor(Color.parseColor("#8A94A6"))
+        etSpell.setText("")
+        etSpell.isEnabled = true
+        btnSubmit.isEnabled = true
+        etSpell.requestFocus()
+        etSpell.post {
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(etSpell, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun submitSpelling() {
+        if (answered) return
+        val word = quizWords[index]
+        val input = normalize(etSpell.text?.toString() ?: "")
+        if (input.isEmpty()) {
+            Toast.makeText(this, "先输入答案再提交", Toast.LENGTH_SHORT).show()
+            return
+        }
+        answered = true
+        etSpell.isEnabled = false
+        btnSubmit.isEnabled = false
+        hideKeyboard()
+
+        val answer = normalize(word.en)
+        val isCorrect = input == answer
+        store.recordAnswer(isCorrect)
+
+        if (isCorrect) {
+            correctCount++
+            tvFeedback.text = "拼写正确：${word.en}"
+            tvFeedback.setTextColor(Color.parseColor("#0F8A4B"))
+            tts.speak(word.en)
+            handler.postDelayed({ nextQuestion() }, 900L)
+        } else {
+            store.addWrong(word)
+            tvFeedback.text = "拼写错误，你写的是「${etSpell.text?.toString()?.trim()}」\n正确答案：${word.en}\n已自动加入错题本"
+            tvFeedback.setTextColor(Color.parseColor("#C53030"))
+            tts.speak(word.en)
+            handler.postDelayed({ nextQuestion() }, 1800L)
+        }
+        tvScore.text = "已答对 $correctCount 题"
+    }
+
+    /** 忽略大小写、空格、连字符，便于比较 */
+    private fun normalize(s: String): String =
+        s.trim().lowercase(Locale.US).replace(" ", "").replace("-", "").replace("'", "")
+
+    private fun hideKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(etSpell.windowToken, 0)
+    }
+
     private fun nextQuestion() {
         index++
         showQuestion()
@@ -154,9 +269,11 @@ class QuizActivity : AppCompatActivity() {
 
     private fun showResult() {
         val total = quizWords.size
-        val rate = Math.round(correctCount * 100f / total)
+        val rate = if (total == 0) 0 else Math.round(correctCount * 100f / total)
         val newWrong = store.wrongCount()
-        val message = "本次共 $total 题\n答对 $correctCount 题\n正确率 $rate%\n错题本当前共 $newWrong 个单词"
+        val today = store.todayCount()
+        val goal = store.dailyGoal()
+        val message = "本次共 $total 题\n答对 $correctCount 题\n正确率 $rate%\n错题本当前共 $newWrong 个单词\n今日进度 $today / $goal"
 
         AlertDialog.Builder(this)
             .setTitle("测试完成")

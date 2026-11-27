@@ -9,6 +9,7 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -69,6 +70,14 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btnDashboard).setOnClickListener {
             startActivity(Intent(this, DashboardActivity::class.java))
         }
+        findViewById<TextView>(R.id.btnCard).setOnClickListener {
+            if (store.studyWords().isEmpty()) {
+                toast("词库里的单词都背过了，可以导入新词或去测试")
+            } else {
+                startActivity(Intent(this, CardActivity::class.java))
+            }
+        }
+        findViewById<TextView>(R.id.btnGoal).setOnClickListener { showGoalDialog() }
 
         refresh()
     }
@@ -81,7 +90,27 @@ class MainActivity : AppCompatActivity() {
     private fun refresh() {
         allWords = store.allWords()
         showWords(filter(searchBox.text?.toString() ?: ""))
-        tvSubtitle.text = "四级词库 ${allWords.size} 词 · 错题 ${store.wrongCount()} 个 · 今日已练 ${store.todayCount()} 个"
+        val goal = store.dailyGoal()
+        val today = store.todayCount()
+        val streak = store.streakDays()
+        val streakText = if (streak > 0) " · 连续 $streak 天" else ""
+        tvSubtitle.text = "四级词库 ${allWords.size} 词 · 错题 ${store.wrongCount()} 个 · 今日 $today/$goal$streakText"
+    }
+
+    /** 设置每日目标 */
+    private fun showGoalDialog() {
+        val options = arrayOf("10 个 / 天", "20 个 / 天", "30 个 / 天", "50 个 / 天")
+        val goals = intArrayOf(10, 20, 30, 50)
+        val current = store.dailyGoal()
+        AlertDialog.Builder(this)
+            .setTitle("每日目标（当前 $current 个 / 天，今天已完成 ${store.todayCount()} 个）")
+            .setItems(options) { _, which ->
+                store.setDailyGoal(goals[which])
+                refresh()
+                toast("每日目标设为 ${goals[which]} 个")
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun filter(keyword: String): List<Word> {

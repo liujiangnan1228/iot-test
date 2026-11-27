@@ -20,6 +20,7 @@ class WordStore(private val context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val importedFile = File(context.filesDir, "imported_words.json")
     private val wrongFile = File(context.filesDir, "wrong_book.json")
+    private val knownFile = File(context.filesDir, "known_words.json")
 
     /** 全量词库缓存，避免每次答题都重新解析 4000+ 词的 JSON */
     private var cachedAll: List<Word>? = null
@@ -171,27 +172,126 @@ class WordStore(private val context: Context) {
         wrongFile.writeText(arr.toString())
     }
 
+    // ---------------- 已认识（卡片背词） ----------------
+
+    /** 卡片背词里点了“认识”的英文列表（小写） */
+    private fun knownKeysList(): List<String> = try {
+        if (!knownFile.exists()) {
+            emptyList()
+        } else {
+            val arr = JSONArray(knownFile.readText())
+            (0 until arr.length()).map { arr.getString(it) }
+        }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    fun knownCount(): Int = knownKeysList().size
+
+    fun isKnown(en: String): Boolean = knownKeysList().contains(en.lowercase(Locale.US))
+
+    /** 标记为已认识 */
+    fun markKnown(w: Word) {
+        val key = w.en.lowercase(Locale.US)
+        val keys = knownKeysList().toMutableList()
+        if (!keys.contains(key)) {
+            keys.add(key)
+            saveKnown(keys)
+        }
+    }
+
+    /** 取消“已认识”标记（重做错题时可能用到） */
+    fun unmarkKnown(en: String) {
+        saveKnown(knownKeysList().filter { it != en.lowercase(Locale.US) })
+    }
+
+    fun clearKnown() {
+        saveKnown(emptyList())
+    }
+
+    private fun saveKnown(keys: List<String>) {
+        val arr = JSONArray()
+        for (k in keys) arr.put(k)
+        knownFile.writeText(arr.toString())
+    }
+
+    /** 还没背过（不在已认识里）的词，用于卡片背词队列 */
+    fun studyWords(): List<Word> {
+        val known = knownKeysList().toSet()
+        return allWords().filter { it.en.lowercase(Locale.US) !in known }
+    }
+
+    /** 测试抽题：优先考没背熟的词，全部认识时退回全词库 */
+    fun quizWordsPool(): List<Word> {
+        val unlearned = studyWords()
+        return if (unlearned.size >= 2) unlearned else allWords()
+    }
+
     // ---------------- 学习统计 ----------------
+
+    /** 记录一次“学过”（卡片背词）：计入今日次数与 7 天图表，但不影响答对率 */
+    fun recordStudy() {
+        bumpDailyCount()
+    }
 
     /** 记录一次答题 */
     fun recordAnswer(correct: Boolean) {
+        val answered = prefs.getInt(KEY_ANSWERED, 0) + 1
+        val correctTotal = prefs.getInt(KEY_CORRECT, 0) + if (correct) 1 else 0
+        prefs.edit()
+            .putInt(KEY_ANSWERED, answered)
+            .putInt(KEY_CORRECT, correctTotal)
+            .apply()
+        bumpDailyCount()
+    }
+
+    /** 今日次数 +1，并写入每日记录（答题和背词共用） */
+    private fun bumpDailyCount() {
         val today = todayKey()
         if (prefs.getString(KEY_LAST_DAY, "") != today) {
             prefs.edit().putString(KEY_LAST_DAY, today).putInt(KEY_TODAY_COUNT, 0).apply()
         }
-        val answered = prefs.getInt(KEY_ANSWERED, 0) + 1
-        val correctTotal = prefs.getInt(KEY_CORRECT, 0) + if (correct) 1 else 0
         val todayCount = prefs.getInt(KEY_TODAY_COUNT, 0) + 1
-
         val days = dayCounts()
         days[today] = (days[today] ?: 0) + 1
-
         prefs.edit()
-            .putInt(KEY_ANSWERED, answered)
-            .putInt(KEY_CORRECT, correctTotal)
             .putInt(KEY_TODAY_COUNT, todayCount)
             .putString(KEY_DAYS, encodeDays(days))
             .apply()
+    }
+
+    // ---------------- 每日目标 / 连续打卡 ----------------
+
+    fun dailyGoal(): Int = prefs.getInt(KEY_GOAL, DEFAULT_GOAL).coerceAtLeast(1)
+
+    fun setDailyGoal(target: Int) {
+        prefs.edit().putInt(KEY_GOAL, target.coerceIn(1, 500)).apply()
+    }
+
+    /** 今日目标完成度 0~1 */
+    fun goalProgress(): Float = (todayCount().toFloat() / dailyGoal()).coerceIn(0f, 1f)
+
+    /**
+     * 连续打卡天数：从今天（今天还没练则从昨天）往前，数连续有练习记录的天数
+     */
+    fun streakDays(): Int {
+        val counts = dayCounts()
+        val cal = Calendar.getInstance()
+        if ((counts[dayKey(cal.time)] ?: 0) == 0) {
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+        }
+        var streak = 0
+        while (true) {
+            val key = dayKey(cal.time)
+            if ((counts[key] ?: 0) > 0) {
+                streak++
+                cal.add(Calendar.DAY_OF_YEAR, -1)
+            } else {
+                break
+            }
+            if (streak > 4000) break
+        }
+        return streak
     }
 
     fun totalAnswered(): Int = prefs.getInt(KEY_ANSWERED, 0)
@@ -260,5 +360,7 @@ class WordStore(private val context: Context) {
         private const val KEY_TODAY_COUNT = "today_count"
         private const val KEY_LAST_DAY = "last_day"
         private const val KEY_DAYS = "days"
+        private const val KEY_GOAL = "daily_goal"
+        private const val DEFAULT_GOAL = 20
     }
 }

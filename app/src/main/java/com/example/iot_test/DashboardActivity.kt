@@ -34,11 +34,27 @@ class DashboardActivity : AppCompatActivity() {
 
         findViewById<ProgressBar>(R.id.progressRate).progress = rate
 
+        val goal = store.dailyGoal()
+        val streak = store.streakDays()
+        val known = store.knownCount()
+        findViewById<TextView>(R.id.tvGoalTitle).text = "今日目标 $today / $goal 个"
+        findViewById<ProgressBar>(R.id.progressGoal).also {
+            it.max = goal
+            it.progress = minOf(today, goal)
+        }
+        findViewById<TextView>(R.id.tvStreak).text = if (streak > 0) "🔥 连续打卡 $streak 天" else "🔥 还没连续打卡"
+        findViewById<TextView>(R.id.tvGoalHint).text = when {
+            today >= goal -> "今日目标已达成，剩余时间可以重做错题巩固"
+            today == 0 -> "今天还没开始，去首页背几张卡片或做一轮测试"
+            else -> "还差 ${goal - today} 个完成今日目标（已认识累计 $known 个）"
+        }
+
         val (labels, values) = store.recentDays(7)
         findViewById<BarChartView>(R.id.barChart).setData(labels, values)
-        findViewById<TextView>(R.id.tvWeekTotal).text = "近 7 天合计答题 ${values.sum()} 次"
+        findViewById<TextView>(R.id.tvWeekTotal).text = "近 7 天合计练习 ${values.sum()} 次"
 
-        findViewById<TextView>(R.id.tvSummary).text = buildSummary(totalWords, wrongCount, answered, rate, today, values.sum())
+        findViewById<TextView>(R.id.tvSummary).text =
+            buildSummary(totalWords, wrongCount, answered, rate, today, values.sum(), goal, streak, known)
     }
 
     private fun buildSummary(
@@ -47,13 +63,17 @@ class DashboardActivity : AppCompatActivity() {
         answered: Int,
         rate: Int,
         today: Int,
-        weekTotal: Int
+        weekTotal: Int,
+        goal: Int,
+        streak: Int,
+        known: Int
     ): String {
         val sb = StringBuilder()
-        sb.append("· 词库共 $totalWords 个单词\n")
+        sb.append("· 词库共 $totalWords 个单词，已认识 $known 个\n")
         sb.append("· 累计答题 $answered 次，正确率 $rate%\n")
         sb.append("· 错题本 $wrongCount 个，建议每天重做一遍错题\n")
-        sb.append("· 今天已练 $today 个，近 7 天共 $weekTotal 次\n")
+        sb.append("· 今日目标 $today / $goal，连续打卡 $streak 天\n")
+        sb.append("· 近 7 天共 $weekTotal 次\n")
         sb.append(
             when {
                 answered == 0 -> "还没有测试记录，去首页点“开始测试”试试吧。"
