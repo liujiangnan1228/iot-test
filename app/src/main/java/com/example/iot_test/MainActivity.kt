@@ -1,10 +1,13 @@
 package com.example.iot_test
 
+import android.Manifest
 import android.app.Activity
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
@@ -49,6 +52,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chipFav: TextView
 
     private var allWords: List<Word> = emptyList()
+
+    private lateinit var btnReminder: TextView
+
+    /** 等待通知权限的用户选择（权限回调回来后再真正开启） */
+    private var pendingHour = 21
+    private var pendingMinute = 0
+
+    /** 通知权限申请：Android 13+ 需要运行时授权 */
+    private val notifPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+            // 无论用户是否同意都保存设置；同意才真的会弹通知
+            saveAndScheduleReminder(pendingHour, pendingMinute)
+        }
 
     /** 词库是否正在异步加载中 */
     private var loading = false
@@ -128,6 +144,9 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<TextView>(R.id.btnGoal).setOnClickListener { showGoalDialog() }
         btnTheme.setOnClickListener { toggleTheme() }
+
+        btnReminder = findViewById(R.id.btnReminder)
+        btnReminder.setOnClickListener { showReminderDialog() }
 
         // 首次进入：词库解析放到 IO 线程，界面上先显示加载态
         loadWordsAsync()
@@ -225,6 +244,7 @@ class MainActivity : AppCompatActivity() {
     private fun refresh() {
         allWords = store.allWords()
         updateThemeButton()
+        updateReminderButton()
         refreshList()
         updateChips()
         val goal = store.dailyGoal()
@@ -414,6 +434,92 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(msg: String) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    // ---------------- 每日提醒 ----------------
+
+    private fun updateReminderButton() {
+        btnReminder.text = if (ReminderPrefs.isEnabled(this)) {
+            val permHint = if (NotificationHelper.hasPermission(this)) "" else " · 无通知权限"
+            "⏰ 每日提醒：每天 ${ReminderPrefs.timeText(this)} · 已开启$permHint"
+        } else {
+            "⏰ 每日提醒：关（点我开启）"
+        }
+    }
+
+    private fun showReminderDialog() {
+        val on = ReminderPrefs.isEnabled(this)
+        val state = if (on) "开 · 每天 ${ReminderPrefs.timeText(this)}" else "关"
+        val items = arrayOf(
+            "开启 · 每天 21:00",
+            "开启 · 每天 20:00",
+            "开启 · 每天 09:00",
+            "自定义时间…",
+            "发送测试通知（10 秒后）",
+            "关闭提醒"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("每日提醒（当前：$state）")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> enableReminder(21, 0)
+                    1 -> enableReminder(20, 0)
+                    2 -> enableReminder(9, 0)
+                    3 -> showReminderTimePicker()
+                    4 -> {
+                        ReminderScheduler.scheduleTestIn10Seconds(this)
+                        if (NotificationHelper.hasPermission(this)) {
+                            toast("10 秒后会弹一条测试通知")
+                        } else {
+                            toast("已排队，但没有通知权限不会弹出；先开启通知权限")
+                        }
+                    }
+                    5 -> disableReminder()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showReminderTimePicker() {
+        TimePickerDialog(
+            this,
+            { _, hour, minute -> enableReminder(hour, minute) },
+            ReminderPrefs.hour(this),
+            ReminderPrefs.minute(this),
+            true
+        ).show()
+    }
+
+    /** 开启提醒：先要通知权限，拿不到也照样保存（降级为纯本地设置） */
+    private fun enableReminder(hour: Int, minute: Int) {
+        pendingHour = hour
+        pendingMinute = minute
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !NotificationHelper.hasPermission(this)
+        ) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            saveAndScheduleReminder(hour, minute)
+        }
+    }
+
+    private fun saveAndScheduleReminder(hour: Int, minute: Int) {
+        ReminderPrefs.save(this, true, hour, minute)
+        ReminderScheduler.scheduleDaily(this)
+        updateReminderButton()
+        if (NotificationHelper.hasPermission(this)) {
+            toast("已开启：每天 ${String.format("%02d:%02d", hour, minute)} 提醒你背单词")
+        } else {
+            toast("提醒时间已保存，但没有通知权限，到点不会弹出通知")
+        }
+    }
+
+    private fun disableReminder() {
+        ReminderPrefs.save(this, false, ReminderPrefs.hour(this), ReminderPrefs.minute(this))
+        ReminderScheduler.cancel(this)
+        updateReminderButton()
+        toast("已关闭每日提醒")
     }
 
     override fun onDestroy() {
