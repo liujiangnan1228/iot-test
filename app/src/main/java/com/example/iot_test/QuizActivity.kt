@@ -26,6 +26,7 @@ class QuizActivity : AppCompatActivity() {
 
     private lateinit var store: WordStore
     private lateinit var tts: TtsHelper
+    private val reviewStore by lazy { ReviewStore(this) }
 
     private lateinit var tvProgress: TextView
     private lateinit var tvScore: TextView
@@ -49,6 +50,7 @@ class QuizActivity : AppCompatActivity() {
     private var answered = false
     private var wrongOnly = false
     private var favOnly = false
+    private var reviewOnly = false
     private var spellMode = false
     private var hintUsed = false
 
@@ -62,6 +64,7 @@ class QuizActivity : AppCompatActivity() {
         tts = TtsHelper(this)
         wrongOnly = intent.getBooleanExtra("wrong_only", false)
         favOnly = intent.getBooleanExtra("fav_only", false)
+        reviewOnly = intent.getBooleanExtra("review_only", false)
 
         tvProgress = findViewById(R.id.tvProgress)
         tvScore = findViewById(R.id.tvScore)
@@ -88,6 +91,7 @@ class QuizActivity : AppCompatActivity() {
             singleWord != null -> store.allWords().filter { it.en.equals(singleWord, true) }
             wrongOnly -> store.wrongWords()
             favOnly -> store.favWords()
+            reviewOnly -> dueWords()
             else -> store.quizWordsPool()
         }
         if (source.isEmpty() || (singleWord == null && source.size < 2)) {
@@ -95,6 +99,7 @@ class QuizActivity : AppCompatActivity() {
                 singleWord != null -> "找不到这个词：$singleWord"
                 wrongOnly -> "错题少于 2 个，先去测试攒点错题吧"
                 favOnly -> "收藏少于 2 个，先在首页点 ☆ 收藏几个单词"
+                reviewOnly -> "今天没有到期要复习的词"
                 else -> "词库不足，无法开始测试"
             }
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
@@ -102,7 +107,7 @@ class QuizActivity : AppCompatActivity() {
             return
         }
         quizWords = source.shuffled().take(
-            if (wrongOnly || favOnly || singleWord != null) source.size
+            if (wrongOnly || favOnly || reviewOnly || singleWord != null) source.size
             else minOf(MAX_QUESTIONS, source.size)
         )
 
@@ -127,6 +132,12 @@ class QuizActivity : AppCompatActivity() {
         }
 
         showQuestion()
+    }
+
+    /** 艾宾浩斯复习：今天到期要复习的词 */
+    private fun dueWords(): List<Word> {
+        val dict = store.allWords().associateBy { it.en.lowercase(Locale.US) }
+        return reviewStore.dueKeys().mapNotNull { dict[it] }
     }
 
     /** 在“选择题”和“拼写”之间切换，当前题没作答时才允许 */
@@ -167,7 +178,11 @@ class QuizActivity : AppCompatActivity() {
         btnSpeak.visibility = View.VISIBLE
         tvWordEn.text = word.en
         tvWordPhonetic.text = word.phonetic.ifEmpty { " " }
-        tvFeedback.text = if (wrongOnly) "错题重练模式 · 选择正确的词义" else "选择正确的词义"
+        tvFeedback.text = when {
+            reviewOnly -> "艾宾浩斯复习 · 这些词到期了 · 选择正确的词义"
+            wrongOnly -> "错题重练模式 · 选择正确的词义"
+            else -> "选择正确的词义"
+        }
         tvFeedback.setTextColor(ContextCompat.getColor(this, R.color.c_text_sub))
 
         val correct = word.cn.ifEmpty { "（暂无释义）" }
@@ -198,6 +213,8 @@ class QuizActivity : AppCompatActivity() {
         val word = quizWords[index]
         val isCorrect = position == correctIndex
         store.recordAnswer(isCorrect)
+        // 艾宾浩斯：记住就往后推一个阶段，答错立刻回到第 0 阶段
+        reviewStore.recordReview(word.en, isCorrect)
 
         if (isCorrect) {
             correctCount++
@@ -232,7 +249,11 @@ class QuizActivity : AppCompatActivity() {
         layoutSpell.visibility = View.VISIBLE
         tvWordEn.text = word.cn.ifEmpty { "（暂无释义）" }
         tvWordPhonetic.text = "看中文，写出对应的英文"
-        tvFeedback.text = if (wrongOnly) "错题重练模式 · 根据释义拼写" else "根据释义拼写单词"
+        tvFeedback.text = when {
+            reviewOnly -> "艾宾浩斯复习 · 这些词到期了 · 根据释义拼写"
+            wrongOnly -> "错题重练模式 · 根据释义拼写"
+            else -> "根据释义拼写单词"
+        }
         tvFeedback.setTextColor(ContextCompat.getColor(this, R.color.c_text_sub))
         etSpell.setText("")
         etSpell.isEnabled = true
@@ -280,6 +301,7 @@ class QuizActivity : AppCompatActivity() {
         val answer = normalize(word.en)
         val isCorrect = input == answer
         store.recordAnswer(isCorrect)
+        reviewStore.recordReview(word.en, isCorrect)
 
         if (isCorrect) {
             correctCount++
@@ -317,7 +339,7 @@ class QuizActivity : AppCompatActivity() {
         val newWrong = store.wrongCount()
         val today = store.todayCount()
         val goal = store.dailyGoal()
-        val message = "本次共 $total 题\n答对 $correctCount 题\n正确率 $rate%\n错题本当前共 $newWrong 个单词\n今日进度 $today / $goal"
+        val message = "本次共 $total 题\n答对 $correctCount 题\n正确率 $rate%\n错题本当前共 $newWrong 个单词\n今日进度 $today / $goal\n今日待复习 ${reviewStore.dueCount()} 个"
 
         AlertDialog.Builder(this)
             .setTitle("测试完成")

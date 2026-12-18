@@ -18,11 +18,13 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -54,6 +56,10 @@ class MainActivity : AppCompatActivity() {
     private var allWords: List<Word> = emptyList()
 
     private lateinit var btnReminder: TextView
+    private lateinit var btnReview: TextView
+
+    /** 复习看板数据（到期词数、记忆强度分布）由 ViewModel 在 IO 线程算 */
+    private val reviewVm: ReviewViewModel by viewModels()
 
     /** 等待通知权限的用户选择（权限回调回来后再真正开启） */
     private var pendingHour = 21
@@ -147,6 +153,15 @@ class MainActivity : AppCompatActivity() {
 
         btnReminder = findViewById(R.id.btnReminder)
         btnReminder.setOnClickListener { showReminderDialog() }
+
+        btnReview = findViewById(R.id.btnReview)
+        btnReview.setOnClickListener {
+            startActivity(Intent(this, ReviewActivity::class.java))
+        }
+        // 复习状态变化（答完题、背完卡片回来）时刷新按钮上的数字
+        reviewVm.state.observe(this, Observer { st ->
+            btnReview.text = if (st.dueCount > 0) "📚 待复习 ${st.dueCount}" else "📚 待复习 0"
+        })
 
         // 首次进入：词库解析放到 IO 线程，界面上先显示加载态
         loadWordsAsync()
@@ -245,6 +260,7 @@ class MainActivity : AppCompatActivity() {
         allWords = store.allWords()
         updateThemeButton()
         updateReminderButton()
+        reviewVm.refresh()
         refreshList()
         updateChips()
         val goal = store.dailyGoal()
@@ -440,10 +456,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateReminderButton() {
         btnReminder.text = if (ReminderPrefs.isEnabled(this)) {
-            val permHint = if (NotificationHelper.hasPermission(this)) "" else " · 无通知权限"
-            "⏰ 每日提醒：每天 ${ReminderPrefs.timeText(this)} · 已开启$permHint"
+            val permHint = if (NotificationHelper.hasPermission(this)) "" else "（无权限）"
+            "⏰ 每天 ${ReminderPrefs.timeText(this)}$permHint"
         } else {
-            "⏰ 每日提醒：关（点我开启）"
+            "⏰ 开启提醒"
         }
     }
 

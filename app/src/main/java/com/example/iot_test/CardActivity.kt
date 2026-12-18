@@ -17,6 +17,7 @@ class CardActivity : AppCompatActivity() {
 
     private lateinit var store: WordStore
     private lateinit var tts: TtsHelper
+    private val reviewStore by lazy { ReviewStore(this) }
 
     private lateinit var tvCardProgress: TextView
     private lateinit var tvCardSection: TextView
@@ -106,6 +107,8 @@ class CardActivity : AppCompatActivity() {
         val word = cards.getOrNull(index) ?: return
         store.markKnown(word)
         store.recordStudy()
+        // 艾宾浩斯：认识 → 排进 1 天后的复习（或往后推一个阶段）
+        reviewStore.recordReview(word.en, true)
         knownCount++
         nextCard()
     }
@@ -114,6 +117,8 @@ class CardActivity : AppCompatActivity() {
         val word = cards.getOrNull(index) ?: return
         store.addWrong(word)
         store.recordStudy()
+        // 艾宾浩斯：不认识 → 打回第 0 阶段，今天就得再练
+        reviewStore.recordReview(word.en, false)
         unknownCount++
         nextCard()
     }
