@@ -26,6 +26,10 @@
 |---|---|
 | ![深色](docs/screenshots/08_home_dark.png) | ![生词本](docs/screenshots/09_favorites.png) |
 
+| 单词详情（列表点进来，大号释义 + 四个操作） |
+|---|
+| ![详情](docs/screenshots/10_word_detail.png) |
+
 | 拼写测试（看中文写英文） | 拼写提示（首字母 + 字母数） |
 |---|---|
 | ![拼写](docs/screenshots/05_spell.png) | ![提示](docs/screenshots/07_hint.png) |
@@ -48,7 +52,13 @@
 - 七个入口：导入词库 / 开始测试 / 错题本 / 数据看板 / 卡片背词 / 生词本 / 每日目标
 - 单词列表：**按首字母 A–Z 分组**（非字母开头归到 `#`），分组标题右侧有分隔线，列表右侧有 A–Z 索引条
 - 列表项：左侧 ☆/**★** 收藏星标，中间英文、音标、中文释义，右侧「发音」按钮
-- 点击整行任意位置弹出单词详情（音标、释义、是否已认识，可直接发音或收藏/取消收藏）
+- 点击整行任意位置进入**单词详情页**（`WordDetailActivity`）
+
+### 1.0 单词详情页 `WordDetailActivity`
+- 从列表点任意单词进入，形成「列表 → 详情」的标准导航
+- 大号单词（34sp）+ 音标 + 释义卡片，右上角显示「已认识 / 未认识」状态
+- 四个操作：**听发音 / ☆收藏切换 / 标记为已认识（可取消）/ 用这个词测试自己**
+- 「用这个词测试自己」只对当前单词出 1 题，干扰项仍从全词库随机抽
 
 ### 1.0 字母索引
 - 列表按首字母分组，右侧竖排 A–Z 索引条（字母数少于 3 个时自动隐藏）
@@ -104,6 +114,12 @@
 - 首页标题栏右侧按钮一键切换，选择存入 `SharedPreferences`（`dark_mode`），`App.kt` 在 `Application.onCreate` 里用 `AppCompatDelegate.setDefaultNightMode` 生效，重开 App 仍是上次的模式
 - 深色模式对首页、测试页、卡片页、错题本、数据看板、生词本全部页面生效（7 个布局 + 12 个 drawable + `BarChartView` / `WordAdapter` 的代码取色均已资源化，没有残留硬编码颜色）
 
+### 6.2 异步加载与加载态
+- 首页首次进入时，4545 词 JSON 的读取与解析放在 `Dispatchers.IO`，UI 线程不阻塞
+- 协程挂在 `lifecycleScope` 上，页面销毁自动取消，不会内存泄漏
+- 加载中显示 `ProgressBar`；加载失败或词库为空时显示错误文案，点一下即可重试
+- 列表空态（筛选无结果 / 错题本空 / 生词本空）各有独立文案，不会出现一片空白
+
 ### 7. 词库与持久化
 - 内置词库：`app/src/main/assets/words.json`，4545 词（大学英语四级，含音标与中文释义）
 - 导入的词：`filesDir/imported_words.json`
@@ -121,6 +137,7 @@ app/src/main/
 ├── java/com/example/iot_test/
 │   ├── App.kt                           # Application：启动时应用深色模式设置
 │   ├── MainActivity.kt                  # 首页：列表 / 搜索 / 筛选 / 收藏 / 导入 / 入口 / 目标 / 主题切换
+│   ├── WordDetailActivity.kt            # 单词详情页（列表 → 详情导航）
 │   ├── QuizActivity.kt                  # 单词测试：选择题 + 拼写两种模式（含提示、只测收藏）
 │   ├── CardActivity.kt                  # 卡片背词（认识 / 不认识）
 │   ├── FavoritesActivity.kt             # 生词本独立页面（只测生词 / 清空）
