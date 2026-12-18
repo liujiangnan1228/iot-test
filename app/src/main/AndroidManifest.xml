@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 供伴生模块（独立 APK）跨进程读取学习数据 -->
+    <permission
+        android:name="com.example.iot_test.permission.READ_DATA"
+        android:protectionLevel="normal" />
+
     <!-- 让 TextToSpeech 能查到系统语音引擎 -->
     <queries>
         <intent>
@@ -55,6 +60,13 @@
         <activity
             android:name=".WordDetailActivity"
             android:exported="false" />
+
+        <!-- 伴生模块（数据看板）通过此 Provider 读取主 App 数据 -->
+        <provider
+            android:name=".WordDataProvider"
+            android:authorities="com.example.iot_test.provider"
+            android:exported="true"
+            android:readPermission="com.example.iot_test.permission.READ_DATA" />
     </application>
 
 </manifest>
