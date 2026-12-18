@@ -1,6 +1,6 @@
 # 单词本（WordNote）
 
-一个基于 Android 原生 Kotlin + XML 的背单词 App，内置 **4545 词大学英语四级词库**，支持搜索与筛选、**A–Z 字母索引**、单词测试（选择题 / 拼写两种模式，可看提示）、卡片背词、生词收藏与**独立生词本页面**、错题本（可导出）、词库导入、数据看板、每日目标与连续打卡、单词发音、**深色模式**。
+一个基于 Android 原生 Kotlin + XML 的背单词 App，内置 **4545 词大学英语四级词库**，支持搜索与筛选、**A–Z 字母索引**、单词测试（选择题 / 拼写两种模式，可看提示）、卡片背词、生词收藏与**独立生词本页面**、错题本（可导出）、词库导入、数据看板、**艾宾浩斯遗忘曲线复习**、每日目标与连续打卡、单词发音、**深色模式**。
 
 **本仓库包含两个可独立安装的 App：**
 
@@ -11,13 +11,14 @@
 
 - 最低版本：Android 13（minSdk 33），compileSdk 37
 - 语言：Kotlin，UI 用传统 View/XML（布局全部 `findViewById`，未用 ViewBinding）
-- 关键依赖：`androidx.work:work-runtime-ktx`（每日提醒）、`androidx.lifecycle:lifecycle-runtime-ktx`（协程）、Material 3
+- 关键依赖：`androidx.work:work-runtime-ktx`（每日提醒）、`androidx.lifecycle:lifecycle-runtime-ktx` / `lifecycle-viewmodel-ktx` / `lifecycle-livedata-ktx`（协程 + ViewModel）、Material 3
 
 ## 作业要求对应
 
 | 作业项 | 实现 |
 |---|---|
 | **P2 数据看板（伴生模块）** | 独立 APK `:companion`，通过主 App 的 `WordDataProvider`（ContentProvider）读取词库/错题/收藏/统计，自绘 `TrendChartView` 展示近 7 天趋势，支持 **CSV 导出 + FileProvider 分享**；主 App 看板底部有「打开伴生看板」入口，两端互相关联又可各自独立运行 |
+| **强制技术点：艾宾浩斯遗忘曲线** | `ReviewStore` 以 1/2/4/7/15/30 天为间隔给每个学过的词排下次复习时间；答错的词立刻打回第 0 阶段；首页按钮实时显示待复习数量，看板展示记忆强度分布，到期词由 WorkManager 定时推送通知，一点就进复习测试 |
 | **必做：词库导入** | 通过系统文件选择器（SAF）选 JSON 文件导入，支持 JSON 数组与 `en,音标,中文` 行文本两种格式，按小写去重，导入词与内置词库合并 |
 | **必做：错题本模块** | 答错自动入错题本；错题本页可查看、单条移除、清空、**只重做错题**（不足 2 个时拦截并提示） |
 | **自选：TTS 单词发音** | 系统 `TextToSpeech`，en-US、语速 0.85，列表、答题页、卡片背词均可朗读 |
@@ -48,6 +49,10 @@
 | 数据看板（目标进度 + 7 天趋势） | 每日提醒通知（WorkManager 定时触发） |
 |---|---|
 | ![看板](docs/screenshots/04_dashboard.png) | ![通知](docs/screenshots/12_notification.png) |
+
+| 艾宾浩斯复习看板（今日到期 + 记忆强度分布） | 演示：时间快进 2 天后自动到期 |
+|---|---|
+| ![复习](docs/screenshots/13_review.png) | ![快进](docs/screenshots/14_review_forward.png) |
 
 ## 功能说明
 
@@ -138,12 +143,40 @@
 - **权限降级**：没有权限时按钮文案会追加「· 无通知权限」，App 不崩溃、不重复骚扰，用户随时可以点击重新授权
 - 调试/录屏用：菜单里有 **「发送测试通知（10 秒后）」**，用一个 `OneTimeWorkRequest` 延迟 10 秒触发，无需等到设定的时间点
 
+### 6.4 艾宾浩斯遗忘曲线复习
+**算法**（`ReviewStore.kt`）：每个学过的词在计划里有一条记录 `{stage, next, last, reviews}`。
+
+- 复习间隔随阶段递增：**1 → 2 → 4 → 7 → 15 → 30 天**（`INTERVALS` 数组，下标就是阶段）
+- 复习时「记住」→ `stage + 1`，下次时间 = 现在 + 新阶段的间隔；「忘记」→ 打回 `stage 0`，`next = 现在`，**立刻回到今日队列**
+- 第一次接触一个词：`addIfAbsent` 排 1 天后复习；首次就答错的词直接进入今日队列
+- 计划持久化在 `filesDir/review_plan.json`，字段带 `stage/next/last/reviews`，用户重装 App 前一直有效
+
+**数据结构选型**：`LinkedHashMap<String, Entry>`（key 为小写英文），一次读写在 IO 线程完成；判定到期只需比较 `next <= now`，所以「今日待复习」是一次线性扫描，4545 词的规模下开销可忽略。
+
+**接入点**（学一次就排一次复习）：
+- 单词测试答对/答错 → `QuizActivity` 调 `recordReview(word, isCorrect)`
+- 卡片背词「认识 / 不认识」→ `CardActivity` 同上
+- 复习测试本身也是 `QuizActivity`（`review_only=true`），只抽到期词，答完继续推进阶段
+
+**页面**（`ReviewActivity` + `ReviewViewModel`）：
+- 三个 KPI：今日待复习 / 计划总词数 / 下次到期时间
+- 记忆强度分布：第 0~5 阶段各多少词，带比例条
+- 今日到期词列表（最多展示 30 条），每条标注当前阶段
+- 「开始复习（N 个）」直接进入只含到期词的测试
+
+**ViewModel 与异步**：到期计算（读计划 + 读 4545 词词库 + 匹配）全部在 `Dispatchers.IO` 完成，结果通过 `LiveData` 回到界面；Activity 重建不用重算，`ReviewViewModel` 用 `by viewModels()` 委托创建，首页和复习页共用同一套逻辑。
+
+**演示模式**：复习页有「时间快进 1 天 / 重置演示时间」。快进只改变「判断到期用的当前时间」（`nowForDue()`），**不会写进数据文件**，所以演示完重置后数据完全正常——可以现场证明 1/2/4/7 天的间隔真的在生效。
+
+**与通知联动**：`ReminderWorker` 触发时读 `ReviewStore.dueCount()`，有到期词时通知标题变成「今天有 N 个词该复习了」，正文带「待复习 N 个」，点击回到首页。
+
 ### 7. 词库与持久化
 - 内置词库：`app/src/main/assets/words.json`，4545 词（大学英语四级，含音标与中文释义）
 - 导入的词：`filesDir/imported_words.json`
 - 错题本：`filesDir/wrong_book.json`
 - 已认识：`filesDir/known_words.json`
 - 收藏：`filesDir/favorites.json`
+- 复习计划（艾宾浩斯）：`filesDir/review_plan.json`
 - 学习统计与目标：`SharedPreferences`（`word_app`）
 - `WordStore` 内置 `cachedAll` 内存缓存，避免每次都重新解析 4545 词 JSON
 
@@ -206,6 +239,9 @@ iot-test/
 │       │   ├── TtsHelper.kt                     # 系统 TTS 封装
 │       │   ├── BarChartView.kt                  # 自绘柱状图
 │       │   ├── NotificationHelper.kt            # 通知渠道 + 每日提醒通知封装（含权限判断）
+│       │   ├── ReviewStore.kt                   # 艾宾浩斯复习计划：阶段推进 / 到期判定 / 演示偏移
+│       │   ├── ReviewViewModel.kt               # 复习状态 ViewModel（IO 线程计算 + LiveData 回传）
+│       │   ├── ReviewActivity.kt                # 复习看板：到期词 / 记忆强度分布 / 一键复习
 │       │   ├── ReminderPrefs.kt                 # 提醒开关与时间的持久化
 │       │   ├── ReminderScheduler.kt             # WorkManager 周期任务排程 / 取消 / 10 秒测试
 │       │   └── ReminderWorker.kt                # 后台 Worker：判断开关与权限后发通知
