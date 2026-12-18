@@ -7,6 +7,9 @@
         android:name="com.example.iot_test.permission.READ_DATA"
         android:protectionLevel="normal" />
 
+    <!-- 每日学习提醒：Android 13+ 需要运行时申请通知权限 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- 让 TextToSpeech 能查到系统语音引擎；并允许发现伴生模块 App -->
     <queries>
         <intent>
