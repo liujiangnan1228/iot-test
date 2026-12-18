@@ -23,7 +23,7 @@
         android:paddingStart="2dp"
         android:paddingEnd="10dp"
         android:text="☆"
-        android:textColor="#B9C0CC"
+        android:textColor="@color/c_star_off"
         android:textSize="22sp" />
 
     <LinearLayout
@@ -36,7 +36,7 @@
             android:id="@+id/tvEn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#111827"
+            android:textColor="@color/c_text"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="#8A94A6"
+            android:textColor="@color/c_text_sub"
             android:textSize="13sp" />
 
         <TextView
@@ -53,7 +53,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="#1F2937"
+            android:textColor="@color/text_primary"
             android:textSize="15sp" />
     </LinearLayout>
 
@@ -68,7 +68,7 @@
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
         android:text="发音"
-        android:textColor="#2F6BFF"
+        android:textColor="@color/primary"
         android:textSize="13sp" />
 
 </LinearLayout>

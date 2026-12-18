@@ -2,13 +2,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F7FB"
+    android:background="@color/c_page"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#2F6BFF"
+        android:background="@color/c_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -24,7 +24,7 @@
             android:focusable="true"
             android:paddingEnd="16dp"
             android:text="← 返回"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="15sp" />
 
         <TextView
@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="错题本"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="共 0 个错题"
-            android:textColor="#D7E4FF"
+            android:textColor="@color/c_header_sub"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -67,7 +67,7 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:text="错题本是空的\n去首页做测试，答错的单词会自动收进来"
-            android:textColor="#9AA3B2"
+            android:textColor="@color/c_text_hint"
             android:textSize="15sp"
             android:visibility="gone" />
     </FrameLayout>
@@ -92,7 +92,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="重做错题"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -108,7 +108,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="导出"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -123,7 +123,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="清空错题本"
-            android:textColor="#C53030"
+            android:textColor="@color/c_danger"
             android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

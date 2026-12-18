@@ -2,11 +2,11 @@ package com.example.iot_test
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
 import kotlin.math.max
 
 /**
@@ -24,18 +24,18 @@ class BarChartView @JvmOverloads constructor(
     private val density = resources.displayMetrics.scaledDensity
 
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#3B82F6")
+        color = ContextCompat.getColor(context, R.color.primary)
     }
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#EDF2FF")
+        color = ContextCompat.getColor(context, R.color.primary_bg)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#6B7280")
+        color = ContextCompat.getColor(context, R.color.c_text_sub)
         textSize = 11f * density
         textAlign = Paint.Align.CENTER
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#111827")
+        color = ContextCompat.getColor(context, R.color.c_text)
         textSize = 11f * density
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true

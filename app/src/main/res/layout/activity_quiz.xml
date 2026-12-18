@@ -2,14 +2,14 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F7FB"
+    android:background="@color/c_page"
     android:orientation="vertical">
 
     <!-- 顶部标题栏 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#2F6BFF"
+        android:background="@color/c_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -25,7 +25,7 @@
             android:focusable="true"
             android:paddingEnd="16dp"
             android:text="← 返回"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="15sp" />
 
         <TextView
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="单词测试"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -42,7 +42,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingEnd="12dp"
-            android:textColor="#D7E4FF"
+            android:textColor="@color/c_header_sub"
             android:textSize="13sp" />
 
         <TextView
@@ -56,7 +56,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="拼写模式"
-            android:textColor="#2F6BFF"
+            android:textColor="@color/primary"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -80,7 +80,7 @@
                 android:layout_marginStart="20dp"
                 android:layout_marginTop="16dp"
                 android:text="第 1 题"
-                android:textColor="#8A94A6"
+                android:textColor="@color/c_text_sub"
                 android:textSize="13sp" />
 
             <LinearLayout
@@ -100,7 +100,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/quiz_word_placeholder"
-                    android:textColor="#111827"
+                    android:textColor="@color/c_text"
                     android:textSize="30sp"
                     android:textStyle="bold" />
 
@@ -109,7 +109,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:textColor="#8A94A6"
+                    android:textColor="@color/c_text_sub"
                     android:textSize="15sp" />
 
                 <TextView
@@ -124,7 +124,7 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:text="听发音"
-                    android:textColor="#2F6BFF"
+                    android:textColor="@color/primary"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -137,7 +137,7 @@
                 android:layout_marginEnd="20dp"
                 android:gravity="center"
                 android:text="@string/quiz_hint"
-                android:textColor="#8A94A6"
+                android:textColor="@color/c_text_sub"
                 android:textSize="14sp" />
 
             <!-- 拼写模式输入区 -->
@@ -163,8 +163,8 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:singleLine="true"
-                    android:textColor="#111827"
-                    android:textColorHint="#9AA3B2"
+                    android:textColor="@color/c_text"
+                    android:textColorHint="@color/c_text_hint"
                     android:textSize="18sp" />
 
                 <LinearLayout
@@ -185,7 +185,7 @@
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp"
                         android:text="提示"
-                        android:textColor="#2F6BFF"
+                        android:textColor="@color/primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -195,7 +195,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="13sp"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -209,7 +209,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="提交答案"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/c_on_brand"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -225,7 +225,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:textColor="#1F2937"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp" />
 
             <TextView
@@ -239,7 +239,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:textColor="#1F2937"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp" />
 
             <TextView
@@ -253,7 +253,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:textColor="#1F2937"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp" />
 
             <TextView
@@ -267,7 +267,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:textColor="#1F2937"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp" />
 
             <TextView
@@ -282,7 +282,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="下一题"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/c_on_brand"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:visibility="gone" />

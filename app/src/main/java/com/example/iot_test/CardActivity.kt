@@ -1,12 +1,12 @@
 package com.example.iot_test
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 /**
  * 卡片背词：先出英文，点卡片翻面看释义；
@@ -90,7 +90,7 @@ class CardActivity : AppCompatActivity() {
         tvCardCn.text = word.cn.ifEmpty { "（暂无释义）" }
         tvCardCn.visibility = View.VISIBLE
         tvCardTip.visibility = View.GONE
-        tvCardWord.setTextColor(Color.parseColor("#2F6BFF"))
+        tvCardWord.setTextColor(ContextCompat.getColor(this, R.color.primary))
         val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
         (imm as? android.view.inputmethod.InputMethodManager)?.let {
             it.hideSoftInputFromWindow(cardView.windowToken, 0)
@@ -99,7 +99,7 @@ class CardActivity : AppCompatActivity() {
     }
 
     private fun resetFlipLook() {
-        tvCardWord.setTextColor(Color.parseColor("#111827"))
+        tvCardWord.setTextColor(ContextCompat.getColor(this, R.color.c_text))
     }
 
     private fun markKnown() {

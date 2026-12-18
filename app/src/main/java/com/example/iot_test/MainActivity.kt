@@ -2,22 +2,29 @@ package com.example.iot_test
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.util.Locale
 
 /**
- * 首页：单词列表 + 搜索 + 筛选 + 词库导入 + 入口按钮
+ * 首页：单词列表（字母分组 + A–Z 索引）+ 搜索 + 筛选 + 收藏 + 词库导入 + 入口 + 深色模式
  */
 class MainActivity : AppCompatActivity() {
 
@@ -27,6 +34,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var searchBox: EditText
     private lateinit var tvSubtitle: TextView
     private lateinit var tvEmpty: TextView
+    private lateinit var tvListTitle: TextView
+    private lateinit var indexBar: LinearLayout
+    private lateinit var btnTheme: TextView
     private lateinit var chipAll: TextView
     private lateinit var chipUnlearned: TextView
     private lateinit var chipWrong: TextView
@@ -56,6 +66,9 @@ class MainActivity : AppCompatActivity() {
         searchBox = findViewById(R.id.etSearch)
         tvSubtitle = findViewById(R.id.tvSubtitle)
         tvEmpty = findViewById(R.id.tvEmpty)
+        tvListTitle = findViewById(R.id.tvListTitle)
+        indexBar = findViewById(R.id.indexBar)
+        btnTheme = findViewById(R.id.btnTheme)
         chipAll = findViewById(R.id.chipAll)
         chipUnlearned = findViewById(R.id.chipUnlearned)
         chipWrong = findViewById(R.id.chipWrong)
@@ -100,7 +113,11 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent(this, CardActivity::class.java))
             }
         }
+        findViewById<TextView>(R.id.btnFavorites).setOnClickListener {
+            startActivity(Intent(this, FavoritesActivity::class.java))
+        }
         findViewById<TextView>(R.id.btnGoal).setOnClickListener { showGoalDialog() }
+        btnTheme.setOnClickListener { toggleTheme() }
 
         refresh()
     }
@@ -110,7 +127,27 @@ class MainActivity : AppCompatActivity() {
         refresh()
     }
 
-    /** 切换筛选并刷新 */
+    // ---------------- 深色模式 ----------------
+
+    private fun isNightMode(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    private fun toggleTheme() {
+        val goDark = !isNightMode()
+        store.setDarkMode(goDark)
+        AppCompatDelegate.setDefaultNightMode(
+            if (goDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        )
+        toast(if (goDark) "已切换到深色模式" else "已切换到浅色模式")
+    }
+
+    private fun updateThemeButton() {
+        btnTheme.text = if (isNightMode()) "浅色" else "深色"
+    }
+
+    // ---------------- 筛选 ----------------
+
     private fun setFilter(mode: String) {
         filterMode = mode
         refreshList()
@@ -128,13 +165,16 @@ class MainActivity : AppCompatActivity() {
             val selected = mode == filterMode
             view.setBackgroundResource(if (selected) R.drawable.bg_chip_primary else R.drawable.bg_chip)
             view.setTextColor(
-                if (selected) getColor(R.color.primary) else getColor(R.color.text_primary)
+                if (selected) ContextCompat.getColor(this, R.color.primary)
+                else ContextCompat.getColor(this, R.color.text_primary)
             )
+            view.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
     }
 
     private fun refresh() {
         allWords = store.allWords()
+        updateThemeButton()
         refreshList()
         updateChips()
         val goal = store.dailyGoal()
@@ -180,21 +220,98 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshList() {
         val words = currentList()
+        val items = ArrayList<ListItem>()
+        val positions = LinkedHashMap<String, Int>()
+        var lastLetter = ""
+
+        for (w in words.sortedBy { it.en.lowercase(Locale.US) }) {
+            val letter = letterOf(w.en)
+            if (letter != lastLetter) {
+                positions[letter] = items.size
+                items.add(ListItem.Header(letter))
+                lastLetter = letter
+            }
+            items.add(ListItem.Entry(w))
+        }
+
         recyclerView.adapter = WordAdapter(
-            words,
+            items,
             { w -> store.isFav(w.en) },
             { w -> speak(w) },
             { w -> toggleFav(w) },
             { w -> showDetail(w) }
         )
+
         tvEmpty.text = when (filterMode) {
             "unlearned" -> "还没有背过的词，去卡片背词吧"
             "wrong" -> "错题本是空的，去测试攒点错题吧"
             "fav" -> "还没有收藏的单词，点列表左边的 ☆ 收藏"
             else -> "没有匹配的单词"
         }
-        tvEmpty.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
-        recyclerView.visibility = if (words.isEmpty()) View.GONE else View.VISIBLE
+        val empty = words.isEmpty()
+        tvEmpty.visibility = if (empty) View.VISIBLE else View.GONE
+        recyclerView.visibility = if (empty) View.GONE else View.VISIBLE
+
+        setupIndexBar(positions)
+
+        tvListTitle.text = when (filterMode) {
+            "unlearned" -> "未认识的单词 · ${words.size} 个"
+            "wrong" -> "错题列表 · ${words.size} 个"
+            "fav" -> "生词收藏 · ${words.size} 个"
+            else -> "单词列表 · 大学英语四级 · ${words.size} 个"
+        }
+    }
+
+    /** 取首字母；非 A–Z 归到 # */
+    private fun letterOf(en: String): String {
+        val c = en.firstOrNull()?.uppercaseChar() ?: '#'
+        return if (c in 'A'..'Z') c.toString() else "#"
+    }
+
+    // ---------------- 字母索引条 ----------------
+
+    private fun setupIndexBar(positions: Map<String, Int>) {
+        indexBar.removeAllViews()
+        if (positions.size < 3) {
+            indexBar.visibility = View.GONE
+            return
+        }
+        indexBar.visibility = View.VISIBLE
+        val letters = positions.keys.toList()
+
+        for (letter in letters) {
+            val tv = TextView(this)
+            tv.text = letter
+            tv.gravity = Gravity.CENTER
+            tv.setTextColor(ContextCompat.getColor(this, R.color.c_text_sub))
+            tv.textSize = 9f
+            tv.setPadding(0, 1, 0, 1)
+            indexBar.addView(
+                tv,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        // 按下或滑动都立刻跳到对应分组
+        indexBar.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
+                val h = indexBar.height
+                if (h > 0) {
+                    val idx = (event.y / h * letters.size).toInt()
+                        .coerceIn(0, letters.size - 1)
+                    scrollToLetter(positions[letters[idx]] ?: 0)
+                }
+            }
+            true
+        }
+    }
+
+    private fun scrollToLetter(position: Int) {
+        (recyclerView.layoutManager as? LinearLayoutManager)
+            ?.scrollToPositionWithOffset(position, 0)
     }
 
     private fun toggleFav(word: Word) {

@@ -1,7 +1,6 @@
 package com.example.iot_test
 
 import android.content.Context
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +12,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import java.util.Locale
 
 /**
@@ -162,7 +162,7 @@ class QuizActivity : AppCompatActivity() {
         tvWordEn.text = word.en
         tvWordPhonetic.text = word.phonetic.ifEmpty { " " }
         tvFeedback.text = if (wrongOnly) "错题重练模式 · 选择正确的词义" else "选择正确的词义"
-        tvFeedback.setTextColor(Color.parseColor("#8A94A6"))
+        tvFeedback.setTextColor(ContextCompat.getColor(this, R.color.c_text_sub))
 
         val correct = word.cn.ifEmpty { "（暂无释义）" }
         val pool = store.allWords().map { it.cn.ifEmpty { "（暂无释义）" } }
@@ -177,7 +177,7 @@ class QuizActivity : AppCompatActivity() {
                 view.visibility = View.VISIBLE
                 view.isEnabled = true
                 view.text = optionTexts[i]
-                view.setTextColor(Color.parseColor("#1F2937"))
+                view.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
                 view.setBackgroundResource(R.drawable.bg_option)
             } else {
                 view.visibility = View.GONE
@@ -196,20 +196,20 @@ class QuizActivity : AppCompatActivity() {
         if (isCorrect) {
             correctCount++
             optionViews[position].setBackgroundResource(R.drawable.bg_option_right)
-            optionViews[position].setTextColor(Color.parseColor("#0F8A4B"))
+            optionViews[position].setTextColor(ContextCompat.getColor(this, R.color.c_success))
             tvFeedback.text = "回答正确"
-            tvFeedback.setTextColor(Color.parseColor("#0F8A4B"))
+            tvFeedback.setTextColor(ContextCompat.getColor(this, R.color.c_success))
             tts.speak(word.en)
         } else {
             optionViews[position].setBackgroundResource(R.drawable.bg_option_wrong)
-            optionViews[position].setTextColor(Color.parseColor("#C53030"))
+            optionViews[position].setTextColor(ContextCompat.getColor(this, R.color.c_danger))
             if (correctIndex in optionViews.indices) {
                 optionViews[correctIndex].setBackgroundResource(R.drawable.bg_option_right)
-                optionViews[correctIndex].setTextColor(Color.parseColor("#0F8A4B"))
+                optionViews[correctIndex].setTextColor(ContextCompat.getColor(this, R.color.c_success))
             }
             store.addWrong(word)
             tvFeedback.text = "回答错误，正确答案：${word.cn}\n已自动加入错题本"
-            tvFeedback.setTextColor(Color.parseColor("#C53030"))
+            tvFeedback.setTextColor(ContextCompat.getColor(this, R.color.c_danger))
             tts.speak(word.en)
         }
         tvScore.text = "已答对 $correctCount 题"
@@ -227,7 +227,7 @@ class QuizActivity : AppCompatActivity() {
         tvWordEn.text = word.cn.ifEmpty { "（暂无释义）" }
         tvWordPhonetic.text = "看中文，写出对应的英文"
         tvFeedback.text = if (wrongOnly) "错题重练模式 · 根据释义拼写" else "根据释义拼写单词"
-        tvFeedback.setTextColor(Color.parseColor("#8A94A6"))
+        tvFeedback.setTextColor(ContextCompat.getColor(this, R.color.c_text_sub))
         etSpell.setText("")
         etSpell.isEnabled = true
         btnSubmit.isEnabled = true
@@ -278,13 +278,13 @@ class QuizActivity : AppCompatActivity() {
         if (isCorrect) {
             correctCount++
             tvFeedback.text = "拼写正确：${word.en}"
-            tvFeedback.setTextColor(Color.parseColor("#0F8A4B"))
+            tvFeedback.setTextColor(ContextCompat.getColor(this, R.color.c_success))
             tts.speak(word.en)
             handler.postDelayed({ nextQuestion() }, 900L)
         } else {
             store.addWrong(word)
             tvFeedback.text = "拼写错误，你写的是「${etSpell.text?.toString()?.trim()}」\n正确答案：${word.en}\n已自动加入错题本"
-            tvFeedback.setTextColor(Color.parseColor("#C53030"))
+            tvFeedback.setTextColor(ContextCompat.getColor(this, R.color.c_danger))
             tts.speak(word.en)
             handler.postDelayed({ nextQuestion() }, 1800L)
         }

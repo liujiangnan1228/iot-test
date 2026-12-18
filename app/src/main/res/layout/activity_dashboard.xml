@@ -2,13 +2,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F7FB"
+    android:background="@color/c_page"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#2F6BFF"
+        android:background="@color/c_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -24,7 +24,7 @@
             android:focusable="true"
             android:paddingEnd="16dp"
             android:text="← 返回"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="15sp" />
 
         <TextView
@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="数据看板"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -67,7 +67,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="词库总数"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="13sp" />
 
                     <TextView
@@ -76,7 +76,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="0"
-                        android:textColor="#2F6BFF"
+                        android:textColor="@color/primary"
                         android:textSize="26sp"
                         android:textStyle="bold" />
 
@@ -86,7 +86,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="内置 + 导入"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -100,7 +100,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="错题本"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="13sp" />
 
                     <TextView
@@ -109,7 +109,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="0"
-                        android:textColor="#C53030"
+                        android:textColor="@color/c_danger"
                         android:textSize="26sp"
                         android:textStyle="bold" />
 
@@ -118,7 +118,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="待复习单词"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -142,7 +142,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="累计答题"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="13sp" />
 
                     <TextView
@@ -151,7 +151,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="0"
-                        android:textColor="#111827"
+                        android:textColor="@color/c_text"
                         android:textSize="26sp"
                         android:textStyle="bold" />
 
@@ -160,7 +160,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="次"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -174,7 +174,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="正确率"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="13sp" />
 
                     <TextView
@@ -183,7 +183,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="0%"
-                        android:textColor="#0F8A4B"
+                        android:textColor="@color/c_success"
                         android:textSize="26sp"
                         android:textStyle="bold" />
 
@@ -195,7 +195,7 @@
                         android:layout_marginTop="8dp"
                         android:max="100"
                         android:progress="0"
-                        android:progressTint="#19B36B" />
+                        android:progressTint="@color/c_success" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -220,7 +220,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="今日目标 0 / 20 个"
-                        android:textColor="#111827"
+                        android:textColor="@color/c_text"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -229,7 +229,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="连续 0 天"
-                        android:textColor="#C53030"
+                        android:textColor="@color/c_danger"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -242,7 +242,7 @@
                     android:layout_marginTop="10dp"
                     android:max="100"
                     android:progress="0"
-                    android:progressTint="#2F6BFF" />
+                    android:progressTint="@color/primary" />
 
                 <TextView
                     android:id="@+id/tvGoalHint"
@@ -250,7 +250,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="今天还没开始，去背几张卡片吧"
-                    android:textColor="#8A94A6"
+                    android:textColor="@color/c_text_sub"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -274,7 +274,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="近 7 天学习趋势"
-                        android:textColor="#111827"
+                        android:textColor="@color/c_text"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -282,7 +282,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="练习次数"
-                        android:textColor="#8A94A6"
+                        android:textColor="@color/c_text_sub"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -298,7 +298,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="近 7 天合计答题 0 次"
-                    android:textColor="#8A94A6"
+                    android:textColor="@color/c_text_sub"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -317,7 +317,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="今天练了 0 个单词"
-                    android:textColor="#111827"
+                    android:textColor="@color/c_text"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -328,7 +328,7 @@
                     android:layout_marginTop="10dp"
                     android:lineSpacingExtra="6dp"
                     android:text="· 加载中…"
-                    android:textColor="#4B5563"
+                    android:textColor="@color/c_text_sub"
                     android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>

@@ -310,6 +310,15 @@ class WordStore(private val context: Context) {
             .apply()
     }
 
+    // ---------------- 主题（深色模式） ----------------
+
+    /** 是否使用深色模式 */
+    fun darkMode(): Boolean = prefs.getBoolean(KEY_DARK, false)
+
+    fun setDarkMode(on: Boolean) {
+        prefs.edit().putBoolean(KEY_DARK, on).apply()
+    }
+
     // ---------------- 每日目标 / 连续打卡 ----------------
 
     fun dailyGoal(): Int = prefs.getInt(KEY_GOAL, DEFAULT_GOAL).coerceAtLeast(1)
@@ -411,6 +420,7 @@ class WordStore(private val context: Context) {
         private const val KEY_LAST_DAY = "last_day"
         private const val KEY_DAYS = "days"
         private const val KEY_GOAL = "daily_goal"
+        private const val KEY_DARK = "dark_mode"
         private const val DEFAULT_GOAL = 20
     }
 }

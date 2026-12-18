@@ -2,14 +2,14 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F7FB"
+    android:background="@color/c_page"
     android:orientation="vertical">
 
     <!-- 顶部标题栏 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#2F6BFF"
+        android:background="@color/c_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -25,7 +25,7 @@
             android:focusable="true"
             android:paddingEnd="16dp"
             android:text="← 返回"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="15sp" />
 
         <TextView
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="卡片背词"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/c_on_brand"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
             android:id="@+id/tvCardProgress"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#D7E4FF"
+            android:textColor="@color/c_header_sub"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -57,7 +57,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="还没背过的单词"
-            android:textColor="#8A94A6"
+            android:textColor="@color/c_text_sub"
             android:textSize="13sp" />
 
         <!-- 卡片本体：点击翻转 -->
@@ -79,7 +79,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:textColor="#111827"
+                android:textColor="@color/c_text"
                 android:textSize="34sp"
                 android:textStyle="bold" />
 
@@ -89,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:gravity="center"
-                android:textColor="#8A94A6"
+                android:textColor="@color/c_text_sub"
                 android:textSize="16sp" />
 
             <TextView
@@ -99,7 +99,7 @@
                 android:layout_marginTop="18dp"
                 android:gravity="center"
                 android:lineSpacingExtra="6dp"
-                android:textColor="#1F2937"
+                android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:visibility="gone" />
 
@@ -109,7 +109,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="点击卡片查看释义"
-                android:textColor="#9AA3B2"
+                android:textColor="@color/c_text_hint"
                 android:textSize="14sp" />
 
             <TextView
@@ -124,7 +124,7 @@
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
                 android:text="听发音"
-                android:textColor="#2F6BFF"
+                android:textColor="@color/primary"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -146,7 +146,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="不认识"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/c_on_brand"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -161,7 +161,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="认识"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/c_on_brand"
                 android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -173,7 +173,7 @@
             android:layout_marginTop="10dp"
             android:gravity="center"
             android:text="点“认识”的词以后测试不再出现，点“不认识”会自动进错题本"
-            android:textColor="#9AA3B2"
+            android:textColor="@color/c_text_hint"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>
