@@ -65,6 +65,10 @@
             android:name=".WordDetailActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ReviewActivity"
+            android:exported="false" />
+
         <!-- 伴生模块（数据看板）通过此 Provider 读取主 App 数据 -->
         <provider
             android:name=".WordDataProvider"
