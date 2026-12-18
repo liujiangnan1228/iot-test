@@ -11,6 +11,8 @@
 
 - 最低版本：Android 13（minSdk 33），compileSdk 37
 - 语言：Kotlin，UI 用传统 View/XML（布局全部 `findViewById`，未用 ViewBinding）
+- 当前版本：**v1.1.0**（`versionCode 2`），变更见 [CHANGELOG.md](CHANGELOG.md)
+- **免安装体验**：[下载 v1.1.0 APK](https://github.com/liujiangnan1228/iot-test/releases/tag/v1.1.0)（主 App + 伴生模块各一个，debug 签名，可直接安装）
 - 关键依赖：`androidx.work:work-runtime-ktx`（每日提醒）、`androidx.lifecycle:lifecycle-runtime-ktx` / `lifecycle-viewmodel-ktx` / `lifecycle-livedata-ktx`（协程 + ViewModel）、Material 3
 
 ## 作业要求对应
