@@ -51,6 +51,10 @@
         <activity
             android:name=".FavoritesActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".WordDetailActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
