@@ -12,14 +12,16 @@ android {
         applicationId = "com.example.iot_test"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
+            // 课程项目用 debug keystore 签名，产出的 release 包可直接安装给老师看
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = false
             }

@@ -14,3 +14,7 @@
 .cxx
 local.properties
 .idea/
+
+# 发布用的 APK 产物（上传到 GitHub Releases，不进仓库）
+/dist
+
