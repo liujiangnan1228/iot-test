@@ -7,11 +7,12 @@
         android:name="com.example.iot_test.permission.READ_DATA"
         android:protectionLevel="normal" />
 
-    <!-- 让 TextToSpeech 能查到系统语音引擎 -->
+    <!-- 让 TextToSpeech 能查到系统语音引擎；并允许发现伴生模块 App -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <package android:name="com.example.iot_test.companion" />
     </queries>
 
     <application

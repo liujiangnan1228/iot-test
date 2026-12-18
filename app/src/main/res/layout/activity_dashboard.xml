@@ -331,6 +331,21 @@
                     android:textColor="@color/c_text_sub"
                     android:textSize="14sp" />
             </LinearLayout>
+
+            <!-- 伴生模块入口 -->
+            <TextView
+                android:id="@+id/btnCompanion"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_chip_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="打开伴生看板（独立 App）"
+                android:textColor="@color/primary"
+                android:textSize="15sp" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

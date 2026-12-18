@@ -3,6 +3,7 @@ package com.example.iot_test
 import android.os.Bundle
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 /**
@@ -55,6 +56,25 @@ class DashboardActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.tvSummary).text =
             buildSummary(totalWords, wrongCount, answered, rate, today, values.sum(), goal, streak, known)
+
+        // 伴生模块是独立 APK，未安装时给出提示而不是崩溃
+        findViewById<TextView>(R.id.btnCompanion).setOnClickListener {
+            val launch = packageManager.getLaunchIntentForPackage(COMPANION_PACKAGE)
+            if (launch != null) {
+                startActivity(launch)
+            } else {
+                Toast.makeText(
+                    this,
+                    "还没安装伴生模块「单词本·看板」，安装后这里可以直接打开",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    companion object {
+        /** 伴生模块的独立包名 */
+        private const val COMPANION_PACKAGE = "com.example.iot_test.companion"
     }
 
     private fun buildSummary(
