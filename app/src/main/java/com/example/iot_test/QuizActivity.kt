@@ -83,13 +83,16 @@ class QuizActivity : AppCompatActivity() {
             findViewById(R.id.btnOption4)
         )
 
+        val singleWord = intent.getStringExtra("single_word")
         val source = when {
+            singleWord != null -> store.allWords().filter { it.en.equals(singleWord, true) }
             wrongOnly -> store.wrongWords()
             favOnly -> store.favWords()
             else -> store.quizWordsPool()
         }
-        if (source.size < 2) {
+        if (source.isEmpty() || (singleWord == null && source.size < 2)) {
             val msg = when {
+                singleWord != null -> "找不到这个词：$singleWord"
                 wrongOnly -> "错题少于 2 个，先去测试攒点错题吧"
                 favOnly -> "收藏少于 2 个，先在首页点 ☆ 收藏几个单词"
                 else -> "词库不足，无法开始测试"
@@ -98,7 +101,10 @@ class QuizActivity : AppCompatActivity() {
             finish()
             return
         }
-        quizWords = source.shuffled().take(if (wrongOnly || favOnly) source.size else minOf(MAX_QUESTIONS, source.size))
+        quizWords = source.shuffled().take(
+            if (wrongOnly || favOnly || singleWord != null) source.size
+            else minOf(MAX_QUESTIONS, source.size)
+        )
 
         findViewById<TextView>(R.id.btnBack).setOnClickListener { finish() }
         btnSpeak.setOnClickListener { tts.speak(quizWords.getOrNull(index)?.en ?: "") }

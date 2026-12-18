@@ -320,19 +320,14 @@ class MainActivity : AppCompatActivity() {
         toast(if (nowFav) "已收藏 ${word.en}" else "已取消收藏 ${word.en}")
     }
 
-    /** 点击单词查看大号详情 */
+    /** 点击单词进入详情页 */
     private fun showDetail(word: Word) {
-        val favText = if (store.isFav(word.en)) "取消收藏" else "收藏"
-        AlertDialog.Builder(this)
-            .setTitle(word.en)
-            .setMessage(
-                "${word.phonetic.ifEmpty { "（无音标）" }}\n\n${word.cn.ifEmpty { "（暂无释义）" }}\n\n" +
-                    "已认识：${if (store.isKnown(word.en)) "是" else "否"}"
-            )
-            .setPositiveButton("发音") { _, _ -> speak(word) }
-            .setNeutralButton(favText) { _, _ -> toggleFav(word) }
-            .setNegativeButton("关闭", null)
-            .show()
+        startActivity(
+            Intent(this, WordDetailActivity::class.java)
+                .putExtra(WordDetailActivity.EXTRA_EN, word.en)
+                .putExtra(WordDetailActivity.EXTRA_PHONETIC, word.phonetic)
+                .putExtra(WordDetailActivity.EXTRA_CN, word.cn)
+        )
     }
 
     private fun speak(word: Word) {

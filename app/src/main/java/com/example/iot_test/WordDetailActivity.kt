@@ -109,7 +109,7 @@ class WordDetailActivity : AppCompatActivity() {
             store.unmarkKnown(word.en)
             toast("已取消「已认识」")
         } else {
-            store.markKnown(word.en)
+            store.markKnown(word)
             toast("已标记为认识")
         }
         render()
