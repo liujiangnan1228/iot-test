@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,8 +20,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /**
@@ -36,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvEmpty: TextView
     private lateinit var tvListTitle: TextView
     private lateinit var indexBar: LinearLayout
+    private lateinit var pbLoading: ProgressBar
     private lateinit var btnTheme: TextView
     private lateinit var chipAll: TextView
     private lateinit var chipUnlearned: TextView
@@ -43,6 +49,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chipFav: TextView
 
     private var allWords: List<Word> = emptyList()
+
+    /** 词库是否正在异步加载中 */
+    private var loading = false
 
     /** 当前筛选：all / unlearned / wrong / fav */
     private var filterMode = "all"
@@ -68,6 +77,7 @@ class MainActivity : AppCompatActivity() {
         tvEmpty = findViewById(R.id.tvEmpty)
         tvListTitle = findViewById(R.id.tvListTitle)
         indexBar = findViewById(R.id.indexBar)
+        pbLoading = findViewById(R.id.pbLoading)
         btnTheme = findViewById(R.id.btnTheme)
         chipAll = findViewById(R.id.chipAll)
         chipUnlearned = findViewById(R.id.chipUnlearned)
@@ -119,12 +129,52 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btnGoal).setOnClickListener { showGoalDialog() }
         btnTheme.setOnClickListener { toggleTheme() }
 
-        refresh()
+        // 首次进入：词库解析放到 IO 线程，界面上先显示加载态
+        loadWordsAsync()
     }
 
     override fun onResume() {
         super.onResume()
-        refresh()
+        if (!loading) refresh()
+    }
+
+    // ---------------- 异步加载词库 ----------------
+
+    /**
+     * 4545 词 JSON 的解析放到 Dispatchers.IO，避免主线程卡顿；
+     * 位于 lifecycleScope，Activity 销毁后协程自动取消，不会泄漏。
+     */
+    private fun loadWordsAsync() {
+        loading = true
+        pbLoading.visibility = View.VISIBLE
+        recyclerView.visibility = View.GONE
+        tvEmpty.visibility = View.GONE
+
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { store.allWords() } }
+            loading = false
+            pbLoading.visibility = View.GONE
+
+            result.onSuccess { words ->
+                allWords = words
+                if (words.isEmpty()) {
+                    showLoadError("词库是空的：内置词库读取失败，点这里重试")
+                } else {
+                    refresh()
+                }
+            }.onFailure { e ->
+                showLoadError("词库加载失败：${e.message ?: "未知错误"}\n点这里重试")
+            }
+        }
+    }
+
+    private fun showLoadError(msg: String) {
+        recyclerView.visibility = View.GONE
+        indexBar.visibility = View.GONE
+        tvEmpty.visibility = View.VISIBLE
+        tvEmpty.text = msg
+        tvEmpty.setOnClickListener { loadWordsAsync() }
+        tvListTitle.text = "加载失败"
     }
 
     // ---------------- 深色模式 ----------------
