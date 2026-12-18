@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 导出到 getExternalFilesDir("exports") -->
+    <external-files-path
+        name="exports"
+        path="exports/" />
+    <!-- 兜底：外部目录不可用时写到 cacheDir -->
+    <cache-path
+        name="cache"
+        path="." />
+</paths>
