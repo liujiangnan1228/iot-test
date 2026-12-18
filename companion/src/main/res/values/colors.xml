@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- 品牌色 -->
+    <color name="primary">#2F6BFF</color>
+    <color name="primary_bg">#EEF3FF</color>
+    <color name="primary_stroke">#D7E3FF</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="c_on_brand">#FFFFFF</color>
+
+    <!-- 页面与卡片 -->
+    <color name="c_page">#F5F7FB</color>
+    <color name="c_surface">#FFFFFF</color>
+    <color name="c_surface_alt">#F3F6FB</color>
+    <color name="c_stroke">#E9EDF5</color>
+
+    <!-- 文字 -->
+    <color name="c_text">#111827</color>
+    <color name="text_primary">#1F2937</color>
+    <color name="c_text_sub">#8A94A6</color>
+    <color name="c_text_hint">#9AA3B2</color>
+
+    <!-- 标题栏 -->
+    <color name="c_header">#2F6BFF</color>
+    <color name="c_header_text">#FFFFFF</color>
+    <color name="c_header_sub">#D7E4FF</color>
+
+    <!-- 状态色 -->
+    <color name="c_success">#0F8A4B</color>
+    <color name="c_success_bg">#DEF7E7</color>
+    <color name="c_success_stroke">#8FDCB0</color>
+    <color name="c_danger">#C53030</color>
+    <color name="c_danger_bg">#FDE4E4</color>
+    <color name="c_danger_stroke">#F3AFAF</color>
+    <color name="c_danger_soft">#FFF1F1</color>
+    <color name="c_danger_soft_stroke">#F5C2C2</color>
+
+    <!-- 收藏星标 -->
+    <color name="c_star">#F0A500</color>
+    <color name="c_star_off">#B9C0CC</color>
+</resources>

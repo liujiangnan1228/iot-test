@@ -20,3 +20,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "iot-test"
 include(":app")
+include(":companion")
