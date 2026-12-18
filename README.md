@@ -11,6 +11,7 @@
 
 - 最低版本：Android 13（minSdk 33），compileSdk 37
 - 语言：Kotlin，UI 用传统 View/XML（布局全部 `findViewById`，未用 ViewBinding）
+- 关键依赖：`androidx.work:work-runtime-ktx`（每日提醒）、`androidx.lifecycle:lifecycle-runtime-ktx`（协程）、Material 3
 
 ## 作业要求对应
 
@@ -20,7 +21,7 @@
 | **必做：词库导入** | 通过系统文件选择器（SAF）选 JSON 文件导入，支持 JSON 数组与 `en,音标,中文` 行文本两种格式，按小写去重，导入词与内置词库合并 |
 | **必做：错题本模块** | 答错自动入错题本；错题本页可查看、单条移除、清空、**只重做错题**（不足 2 个时拦截并提示） |
 | **自选：TTS 单词发音** | 系统 `TextToSpeech`，en-US、语速 0.85，列表、答题页、卡片背词均可朗读 |
-| **额外亮点** | A–Z 字母索引快速定位、生词本独立页（只测生词 / 一键清空）、深色模式（一键切换并持久化）、拼写测试模式与拼写提示、卡片背词（认识/不认识 + 已认识词自动跳过测试）、生词收藏（★，可只测收藏）、首页筛选（全部/未认识/错题/收藏）、错题一键导出分享、每日目标可调、连续打卡统计 |
+| **额外亮点** | **每日提醒（WorkManager 周期任务 + 通知渠道 + 运行时权限申请与降级）**、A–Z 字母索引快速定位、生词本独立页（只测生词 / 一键清空）、深色模式（一键切换并持久化）、拼写测试模式与拼写提示、卡片背词（认识/不认识 + 已认识词自动跳过测试）、生词收藏（★，可只测收藏）、首页筛选（全部/未认识/错题/收藏）、错题一键导出分享、每日目标可调、连续打卡统计 |
 
 ## 页面与截图
 
@@ -44,9 +45,9 @@
 |---|---|
 | ![卡片](docs/screenshots/06_card.png) | ![错题本](docs/screenshots/03_wrongbook.png) |
 
-| 数据看板（目标进度 + 7 天趋势） |
-|---|
-| ![看板](docs/screenshots/04_dashboard.png) |
+| 数据看板（目标进度 + 7 天趋势） | 每日提醒通知（WorkManager 定时触发） |
+|---|---|
+| ![看板](docs/screenshots/04_dashboard.png) | ![通知](docs/screenshots/12_notification.png) |
 
 ## 功能说明
 
@@ -126,6 +127,17 @@
 - 加载中显示 `ProgressBar`；加载失败或词库为空时显示错误文案，点一下即可重试
 - 列表空态（筛选无结果 / 错题本空 / 生词本空）各有独立文案，不会出现一片空白
 
+### 6.3 每日提醒（Notification + WorkManager）
+- 首页第二排按钮下方有 **「⏰ 每日提醒」** 入口，点开可选 21:00 / 20:00 / 09:00 / 自定义时间 / 关闭提醒
+- 选择时间后写入 `SharedPreferences`（`reminder_enabled` / `reminder_hour` / `reminder_minute`），并用 **WorkManager** 注册唯一的周期任务（`enqueueUniquePeriodicWork` + `UPDATE`，改时间不会叠加多条任务）
+- `PeriodicWorkRequestBuilder<ReminderWorker>(24, HOURS)` + `setInitialDelay(millisUntilNext(hour, minute))`：首次按「距离下一个 HH:mm 的毫秒数」延迟，之后每 24 小时触发一次；`Calendar` 计算，时间已过则顺延到次日
+- `ReminderWorker` 在后台执行：提醒关闭 → `Result.success()` 不干活；无通知权限 → 直接 `success()`（不重试、不报错）；否则发通知
+- 通知内容是**动态的**：根据今日进度、错题数、连续天数拼标题与 `BigTextStyle` 正文（如「今天还没背单词 / 今日 0/30 个 · 错题 2 个待复习 / 点一下回来继续」），点击通知回到首页
+- 通知走独立渠道 `daily_reminder`（`NotificationChannel`，应用启动时 `App.onCreate` 里 `ensureChannel`），用户可在系统设置里单独关掉，不影响其它通知
+- **运行时权限**：Android 13+ 需要 `POST_NOTIFICATIONS`，首次开启提醒时用 `ActivityResultContracts.RequestPermission` 申请；无论用户允许还是拒绝，都会保存设置并继续排程（拒绝时不弹通知，功能其余部分照常）
+- **权限降级**：没有权限时按钮文案会追加「· 无通知权限」，App 不崩溃、不重复骚扰，用户随时可以点击重新授权
+- 调试/录屏用：菜单里有 **「发送测试通知（10 秒后）」**，用一个 `OneTimeWorkRequest` 延迟 10 秒触发，无需等到设定的时间点
+
 ### 7. 词库与持久化
 - 内置词库：`app/src/main/assets/words.json`，4545 词（大学英语四级，含音标与中文释义）
 - 导入的词：`filesDir/imported_words.json`
@@ -178,7 +190,7 @@ iot-test/
 │   └── src/main/
 │       ├── assets/words.json            # 内置四级词库（4545 词）
 │       ├── java/com/example/iot_test/
-│       │   ├── App.kt                           # Application：启动时应用深色模式设置
+│       │   ├── App.kt                           # Application：深色模式 + 通知渠道 + 恢复提醒排程
 │       │   ├── MainActivity.kt                  # 首页：列表 / 搜索 / 筛选 / 收藏 / 导入 / 入口 / 目标 / 主题切换
 │       │   ├── WordDetailActivity.kt            # 单词详情页（列表 → 详情导航）
 │       │   ├── QuizActivity.kt                  # 单词测试：选择题 + 拼写两种模式（含提示、只测收藏/单词）
@@ -192,7 +204,11 @@ iot-test/
 │       │   ├── WordAdapter.kt                   # 首页列表适配器（字母分组 + 词条两种 viewType）
 │       │   ├── WrongAdapter.kt                  # 错题本适配器
 │       │   ├── TtsHelper.kt                     # 系统 TTS 封装
-│       │   └── BarChartView.kt                  # 自绘柱状图
+│       │   ├── BarChartView.kt                  # 自绘柱状图
+│       │   ├── NotificationHelper.kt            # 通知渠道 + 每日提醒通知封装（含权限判断）
+│       │   ├── ReminderPrefs.kt                 # 提醒开关与时间的持久化
+│       │   ├── ReminderScheduler.kt             # WorkManager 周期任务排程 / 取消 / 10 秒测试
+│       │   └── ReminderWorker.kt                # 后台 Worker：判断开关与权限后发通知
 │       └── res/
 │           ├── layout/                          # 布局（含 item_letter_header 分组标题）
 │           ├── drawable/                        # 卡片 / 输入框 / 按钮 / 选项 / 索引胶囊等背景
