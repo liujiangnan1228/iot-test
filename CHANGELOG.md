@@ -1,0 +1,53 @@
+# 更新日志（CHANGELOG）
+
+版本号规则：`主版本.次版本.修订号`，功能新增升次版本，修复升修订号。
+主 App 与伴生模块的 `versionName` 保持一致。
+
+## v1.1.0 — 2026-12-18
+
+这一版把课程设计要求的四项硬能力一次性补齐，并新增艾宾浩斯复习模块。
+
+### 新增：艾宾浩斯遗忘曲线复习
+- 新增 `ReviewStore`：每个学过的词记录 `stage`（0~5）与下次到期时间，复习间隔 **1 → 2 → 4 → 7 → 15 → 30 天**
+- 复习「记住」→ 阶段 +1、按新阶段排下次时间；「忘记」→ 打回第 0 阶段并**立即**回到今日队列
+- 新增 `ReviewActivity` 复习看板：今日待复习 / 计划总词数 / 下次到期、记忆强度分布（6 段比例条）、到期词列表
+- 测试与卡片背词全部接入：答一题、翻一张卡就推进复习阶段
+- 复习页内置「时间快进 / 重置」演示开关，只改判断时间、不改数据文件
+
+### 新增：ViewModel 与异步
+- 新增 `ReviewViewModel`（`AndroidViewModel` + `MutableLiveData` + `viewModelScope`）
+- 到期计算（读计划 + 解析 4545 词词库 + 匹配）全部在 `Dispatchers.IO`，界面通过 LiveData 接收
+
+### 新增：每日提醒（WorkManager + 通知）
+- 新增 `ReminderWorker` / `ReminderScheduler`：`PeriodicWorkRequest` 24 小时周期任务，`setInitialDelay` 精确到设定的 HH:mm
+- 新增 `NotificationHelper`：独立通知渠道 `daily_reminder`，文案根据今日进度 / 到期复习数 / 错题 / 连续天数动态生成
+- **运行时权限**：Android 13+ 首次开启时申请 `POST_NOTIFICATIONS`；拒绝后按钮标注「无权限」，App 不崩溃、功能其余部分照常
+- 菜单内置「发送测试通知（10 秒后）」，便于演示与录屏
+
+### 新增：伴生模块（P2 数据看板，独立 APK）
+- 新增独立 application module `:companion`，独立包名 `com.example.iot_test.companion`、独立图标，可单独启动
+- 主 App 新增 `WordDataProvider`（ContentProvider），暴露 words / wrong / fav / known / stats 五个只读 URI，受 normal 级自定义权限保护
+- 伴生模块用 `ContentResolver` 跨进程读取，自绘 `TrendChartView` 展示近 7 天趋势，支持 **CSV 导出 + FileProvider 分享**
+- 主 App 看板底部新增「打开伴生看板」入口，`queries` 声明包名解决 Android 11+ 包可见性
+
+### 新增：单词详情页
+- 新增 `WordDetailActivity`，列表点击进入详情（大号释义 + 发音 / 收藏 / 标记已认识 / 单词语测），形成标准「列表 → 详情」导航
+
+### 改进
+- 首页词库解析改为协程异步加载，补齐加载态、错误态与点击重试
+- 首页新增「📚 待复习 N」与「⏰ 每天 HH:mm」两个状态按钮
+
+## v1.0.0 — 2026-11-12 ~ 2026-11-27
+
+首个可用版本。
+
+- 内置大学英语四级词库 4545 词（`assets/words.json`），支持 SAF 导入自定义词库
+- 单词测试：选择题 / 拼写两种模式，拼写带首字母 + 字母数提示
+- 卡片背词：认识 / 不认识，已认识词不再出现在测试抽题池
+- 错题本：自动收录、单条移除、清空、只重做错题、导出分享
+- 生词收藏 + 独立生词本页面（只测生词 / 一键清空）
+- 首页筛选（全部 / 未认识 / 错题 / 收藏）、搜索、A–Z 字母索引分组
+- 数据看板：词库数、错题数、累计答题、正确率、今日目标进度、连续打卡、近 7 天趋势柱状图
+- 每日目标可调（10 / 20 / 30 / 50）
+- 系统 TTS 发音（en-US，语速 0.85）
+- 深色模式：一键切换并持久化，全部页面与自绘 View 适配
