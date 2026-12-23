@@ -47,11 +47,14 @@ class CompanionMainActivity : AppCompatActivity() {
     private lateinit var tvVocab: TextView
     private lateinit var tvAdvice: TextView
 
-    private lateinit var tvQuote: TextView
-    private lateinit var tvQuoteFrom: TextView
-    private lateinit var tvQuoteStatus: TextView
+    private lateinit var tvDictWord: TextView
+    private lateinit var tvDictPhonetic: TextView
+    private lateinit var tvDictPos: TextView
+    private lateinit var tvDictDef: TextView
+    private lateinit var tvDictExample: TextView
+    private lateinit var tvDictStatus: TextView
 
-    private val quoteViewModel: QuoteViewModel by viewModels()
+    private val dictViewModel: DictViewModel by viewModels()
 
     private var lastStats: CompanionStats? = null
     private var lastWrong: List<CompanionWord> = emptyList()
@@ -84,30 +87,33 @@ class CompanionMainActivity : AppCompatActivity() {
         tvVocab = findViewById(R.id.tvVocab)
         tvAdvice = findViewById(R.id.tvAdvice)
 
-        tvQuote = findViewById(R.id.tvQuote)
-        tvQuoteFrom = findViewById(R.id.tvQuoteFrom)
-        tvQuoteStatus = findViewById(R.id.tvQuoteStatus)
+        tvDictWord = findViewById(R.id.tvDictWord)
+        tvDictPhonetic = findViewById(R.id.tvDictPhonetic)
+        tvDictPos = findViewById(R.id.tvDictPos)
+        tvDictDef = findViewById(R.id.tvDictDef)
+        tvDictExample = findViewById(R.id.tvDictExample)
+        tvDictStatus = findViewById(R.id.tvDictStatus)
 
         findViewById<TextView>(R.id.btnRefresh).setOnClickListener { load() }
         findViewById<TextView>(R.id.btnRetry).setOnClickListener { load() }
         findViewById<TextView>(R.id.btnExport).setOnClickListener { exportCsv() }
-        findViewById<TextView>(R.id.btnQuoteRetry).setOnClickListener { quoteViewModel.refresh() }
+        findViewById<TextView>(R.id.btnDictNext).setOnClickListener { dictViewModel.next() }
 
-        observeQuote()
+        observeDict()
         load()
     }
 
-    /** 每日一言：加载中 / 成功 / 失败回退缓存 三种状态 */
-    private fun observeQuote() {
-        quoteViewModel.state.observe(this) { ui ->
-            tvQuote.text = when {
-                ui.loading && ui.text.isEmpty() -> "正在连接网络…"
-                ui.text.isNotEmpty() -> "“${ui.text}”"
-                else -> "暂时没有拿到内容"
-            }
-            tvQuoteFrom.text = ui.from
-            tvQuoteStatus.text = ui.status
-            tvQuoteStatus.setTextColor(
+    /** 每日精讲：读取中 / 在线成功 / 断网回退缓存 三种状态 */
+    private fun observeDict() {
+        dictViewModel.state.observe(this) { ui ->
+            tvDictWord.text = ui.word
+            tvDictPhonetic.text = ui.phonetic
+            tvDictPos.text = ui.partOfSpeech
+            tvDictDef.text = ui.definition
+            tvDictExample.text = if (ui.example.isNotEmpty()) "“${ui.example}”" else ""
+            tvDictExample.visibility = if (ui.example.isNotEmpty()) View.VISIBLE else View.GONE
+            tvDictStatus.text = ui.status
+            tvDictStatus.setTextColor(
                 if (ui.failed) getColor(R.color.c_danger) else getColor(R.color.c_text_hint)
             )
         }

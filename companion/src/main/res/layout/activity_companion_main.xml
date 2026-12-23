@@ -144,7 +144,7 @@
                     android:textColor="@color/c_text_hint"
                     android:textSize="12sp" />
 
-                <!-- 每日一言：伴生模块唯一的联网能力 -->
+                <!-- 每日精讲：伴生模块唯一的联网能力（主 App 错题 → 在线英文释义与例句） -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -163,12 +163,12 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="每日一言 · 在线"
+                            android:text="每日精讲 · 在线例句"
                             android:textColor="@color/c_text_sub"
                             android:textSize="12sp" />
 
                         <TextView
-                            android:id="@+id/btnQuoteRetry"
+                            android:id="@+id/btnDictNext"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_chip"
@@ -176,36 +176,73 @@
                             android:paddingTop="4dp"
                             android:paddingEnd="10dp"
                             android:paddingBottom="4dp"
-                            android:text="换一条"
+                            android:text="换一个词"
                             android:textColor="@color/primary"
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/tvQuote"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="正在连接网络…"
-                        android:textColor="@color/c_text"
-                        android:textSize="15sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvDictWord"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=""
+                            android:textColor="@color/c_text"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvDictPhonetic"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text=""
+                            android:textColor="@color/c_text_sub"
+                            android:textSize="13sp" />
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/tvQuoteFrom"
+                        android:id="@+id/tvDictPos"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:gravity="end"
+                        android:layout_marginTop="4dp"
                         android:text=""
-                        android:textColor="@color/c_text_sub"
+                        android:textColor="@color/primary"
                         android:textSize="12sp" />
 
                     <TextView
-                        android:id="@+id/tvQuoteStatus"
+                        android:id="@+id/tvDictDef"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text=""
+                        android:textColor="@color/c_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvDictExample"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text=""
+                        android:textColor="@color/c_text_sub"
+                        android:textSize="13sp"
+                        android:textStyle="italic" />
+
+                    <TextView
+                        android:id="@+id/tvDictStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
                         android:text=""
                         android:textColor="@color/c_text_hint"
                         android:textSize="11sp" />
