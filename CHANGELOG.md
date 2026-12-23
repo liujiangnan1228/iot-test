@@ -3,6 +3,25 @@
 版本号规则：`主版本.次版本.修订号`，功能新增升次版本，修复升修订号。
 主 App 与伴生模块的 `versionName` 保持一致。
 
+## v1.3.0 — 2026-12-23
+
+这一版把伴生模块的联网能力从"每日一言"改为**与背单词强相关的「每日精讲 · 在线例句」**：联网取的是主 App 错题本里单词的英文释义与例句。主 App 依旧零网络请求。
+
+### 新增：伴生模块「每日精讲 · 在线例句」（联网）
+- 新增 `DictClient`：先用 `ContentProvider` 读主 App 的错题本词条，再用 `HttpURLConnection`（未引入 Retrofit / OkHttp）请求 `https://api.dictionaryapi.dev/api/v2/entries/en/{word}`，解析音标 / 词性 / 英文释义 / 例句，6 秒连接与读取超时
+- 按词缓存进 `filesDir/dict_cache.json`：`Entry` 含 `word/phonetic/partOfSpeech/definition/example/savedAt`
+- 新增 `DictViewModel`（`AndroidViewModel` + `MutableLiveData` + `viewModelScope` + `Dispatchers.IO`）：先取错题词列表，再查当前词；状态分为 **读取错题 / 在线成功 / 断网回退缓存 / 无缓存报错 / 错题为空** 五种
+- 看板顶部「每日精讲 · 在线例句」卡片：单词 + 音标 + 词性 + 英文释义 + 斜体例句 + 状态行（`在线查询成功 · 时间 · 第 n/N 个`），右侧「换一个词」循环切换错题词
+- 词未被词典收录时单独给出中文提示「词典未收录该词，换一个试试」；断网且无缓存时异常翻译成中文（无法解析域名 / 连接超时 / 连接失败 / 网络读取失败）
+- 错题本为空时提示「主 App 还没有错题，先去做一轮测试」，不空白、不崩溃
+- Manifest 增加 `INTERNET` 与 `ACCESS_NETWORK_STATE`（普通权限，安装不弹窗）；主 App 不声明 `INTERNET`
+
+### 移除
+- 删除 `QuoteClient` / `QuoteViewModel` 与「每日一言」卡片（与原需求关联性弱，被「每日精讲」替代）
+
+### 变更
+- 版本号升至 **1.3.0 / versionCode 4**（主 App 与伴生模块保持一致）
+
 ## v1.2.0 — 2026-12-23
 
 这一版为伴生模块补上真实联网能力（课程要求「增强版必须能联网」），主 App 保持运行期零网络请求。
