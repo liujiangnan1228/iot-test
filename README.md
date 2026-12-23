@@ -11,9 +11,10 @@
 
 - 最低版本：Android 13（minSdk 33），compileSdk 37
 - 语言：Kotlin，UI 用传统 View/XML（布局全部 `findViewById`，未用 ViewBinding）
-- 当前版本：**v1.1.0**（`versionCode 2`），变更见 [CHANGELOG.md](CHANGELOG.md)
-- **免安装体验**：[下载 v1.1.0 APK](https://github.com/liujiangnan1228/iot-test/releases/tag/v1.1.0)（主 App + 伴生模块各一个，debug 签名，可直接安装）
-- 关键依赖：`androidx.work:work-runtime-ktx`（每日提醒）、`androidx.lifecycle:lifecycle-runtime-ktx` / `lifecycle-viewmodel-ktx` / `lifecycle-livedata-ktx`（协程 + ViewModel）、Material 3
+- 当前版本：**v1.2.0**（`versionCode 3`），变更见 [CHANGELOG.md](CHANGELOG.md)
+- **免安装体验**：[下载 v1.2.0 APK](https://github.com/liujiangnan1228/iot-test/releases/tag/v1.2.0)（主 App + 伴生模块各一个，debug 签名，可直接安装）
+- 关键依赖：`androidx.work:work-runtime-ktx`（每日提醒）、`androidx.lifecycle:lifecycle-runtime-ktx` / `lifecycle-viewmodel-ktx` / `lifecycle-livedata-ktx`（协程 + ViewModel）、`androidx.activity:activity-ktx`（`by viewModels()`）、Material 3
+- 联网说明：**主 App 运行期不做任何网络请求**；联网只发生在伴生模块的「每日一言」卡片（HTTPS 访问一言开放接口，断网回退本地缓存）
 
 ## 作业要求对应
 
@@ -55,6 +56,10 @@
 | 艾宾浩斯复习看板（今日到期 + 记忆强度分布） | 演示：时间快进 2 天后自动到期 |
 |---|---|
 | ![复习](docs/screenshots/13_review.png) | ![快进](docs/screenshots/14_review_forward.png) |
+
+| 伴生模块：每日一言（在线获取） | 断网时自动降级为本地缓存 |
+|---|---|
+| ![在线](docs/screenshots/15_companion_quote_online.png) | ![降级](docs/screenshots/16_companion_quote_offline.png) |
 
 ## 功能说明
 
@@ -208,6 +213,7 @@
 
 ### 伴生模块功能
 - 四个 KPI 卡：词库总数、错题数、累计答题、正确率（含答对次数）
+- **每日一言（在线）**：`QuoteClient` 用 `HttpURLConnection` 请求 `https://v1.hitokoto.cn/` 拉一条诗词，成功写入 `filesDir/quote_cache.json`，点「换一条」重新请求；**断网时自动回退缓存并变红提示**，无缓存时给出中文错误原因，不白屏、不崩溃
 - 今日目标卡：进度条 + 还差多少个 + 连续打卡天数
 - 近 7 天练习趋势：自绘 `TrendChartView`（Canvas，无第三方图表库），深浅色自动适配
 - 词汇状态分布：已认识 / 已收藏 / 未学习，并根据数据给出一条学习建议
@@ -255,8 +261,10 @@ iot-test/
 └── companion/                           # 伴生模块（1 学分，独立 APK）
     └── src/main/
         ├── java/com/example/iot_test/companion/
-        │   ├── CompanionMainActivity.kt         # 看板页面：KPI / 目标 / 趋势 / 建议 / 导出
+        │   ├── CompanionMainActivity.kt         # 看板页面：KPI / 每日一言 / 目标 / 趋势 / 建议 / 导出
         │   ├── CompanionDataClient.kt           # ContentResolver 读取主 App 数据 + URI 契约
+        │   ├── QuoteClient.kt                   # 每日一言：HTTPS 请求 + 本地缓存回退
+        │   ├── QuoteViewModel.kt                # 联网状态：加载中 / 成功 / 失败降级（LiveData）
         │   └── TrendChartView.kt                # 自绘近 7 天趋势柱状图
         └── res/
             ├── layout/activity_companion_main.xml

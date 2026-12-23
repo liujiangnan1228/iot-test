@@ -3,6 +3,21 @@
 版本号规则：`主版本.次版本.修订号`，功能新增升次版本，修复升修订号。
 主 App 与伴生模块的 `versionName` 保持一致。
 
+## v1.2.0 — 2026-12-23
+
+这一版为伴生模块补上真实联网能力（课程要求「增强版必须能联网」），主 App 保持运行期零网络请求。
+
+### 新增：伴生模块「每日一言」（联网）
+- 新增 `QuoteClient`：用 `HttpURLConnection`（未引入 Retrofit / OkHttp）请求 `https://v1.hitokoto.cn/`，5 秒连接 / 读取超时，成功后把结果写入 `filesDir/quote_cache.json`
+- 新增 `QuoteViewModel`（`AndroidViewModel` + `MutableLiveData` + `viewModelScope` + `Dispatchers.IO`），状态分为 **加载中 / 在线成功 / 断网回退缓存 / 无缓存报错** 四种
+- 看板顶部新增「每日一言 · 在线」卡片，含「换一条」按钮；状态行显示「在线获取成功 · 时间」或红字「网络不可用，显示缓存 · 时间」
+- 断网且无缓存时，异常被翻译成中文（无法解析域名 / 连接超时 / 连接失败 / 网络读取失败），界面不白屏、不崩溃
+- Manifest 增加 `INTERNET` 与 `ACCESS_NETWORK_STATE`（均为普通权限，安装不弹窗）；主 App 不声明 `INTERNET`，运行期仍然零联网
+- 依赖补充 `lifecycle-viewmodel-ktx` / `lifecycle-livedata-ktx` / `activity-ktx`
+
+### 变更
+- 版本号升至 **1.2.0 / versionCode 3**（主 App 与伴生模块保持一致）
+
 ## v1.1.0 — 2026-12-18
 
 这一版把课程设计要求的四项硬能力一次性补齐，并新增艾宾浩斯复习模块。
