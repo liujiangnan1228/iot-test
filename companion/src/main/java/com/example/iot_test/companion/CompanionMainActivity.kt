@@ -8,6 +8,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,6 +47,12 @@ class CompanionMainActivity : AppCompatActivity() {
     private lateinit var tvVocab: TextView
     private lateinit var tvAdvice: TextView
 
+    private lateinit var tvQuote: TextView
+    private lateinit var tvQuoteFrom: TextView
+    private lateinit var tvQuoteStatus: TextView
+
+    private val quoteViewModel: QuoteViewModel by viewModels()
+
     private var lastStats: CompanionStats? = null
     private var lastWrong: List<CompanionWord> = emptyList()
     private var lastFav: List<CompanionWord> = emptyList()
@@ -77,11 +84,33 @@ class CompanionMainActivity : AppCompatActivity() {
         tvVocab = findViewById(R.id.tvVocab)
         tvAdvice = findViewById(R.id.tvAdvice)
 
+        tvQuote = findViewById(R.id.tvQuote)
+        tvQuoteFrom = findViewById(R.id.tvQuoteFrom)
+        tvQuoteStatus = findViewById(R.id.tvQuoteStatus)
+
         findViewById<TextView>(R.id.btnRefresh).setOnClickListener { load() }
         findViewById<TextView>(R.id.btnRetry).setOnClickListener { load() }
         findViewById<TextView>(R.id.btnExport).setOnClickListener { exportCsv() }
+        findViewById<TextView>(R.id.btnQuoteRetry).setOnClickListener { quoteViewModel.refresh() }
 
+        observeQuote()
         load()
+    }
+
+    /** 每日一言：加载中 / 成功 / 失败回退缓存 三种状态 */
+    private fun observeQuote() {
+        quoteViewModel.state.observe(this) { ui ->
+            tvQuote.text = when {
+                ui.loading && ui.text.isEmpty() -> "正在连接网络…"
+                ui.text.isNotEmpty() -> "“${ui.text}”"
+                else -> "暂时没有拿到内容"
+            }
+            tvQuoteFrom.text = ui.from
+            tvQuoteStatus.text = ui.status
+            tvQuoteStatus.setTextColor(
+                if (ui.failed) getColor(R.color.c_danger) else getColor(R.color.c_text_hint)
+            )
+        }
     }
 
     override fun onResume() {

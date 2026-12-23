@@ -4,6 +4,10 @@
     <!-- 读取主 App 通过 ContentProvider 暴露的学习数据 -->
     <uses-permission android:name="com.example.iot_test.permission.READ_DATA" />
 
+    <!-- 每日一言：唯一的联网能力（普通权限，安装时不弹窗） -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
